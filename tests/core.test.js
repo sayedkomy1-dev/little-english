@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {initial,parseBulk,validate,spelling,sentences,tokens,record,isDue,choices,esc,letterName} from '../core.js';
+test('initial valid',()=>assert.equal(validate(initial()).items.length,9));
+test('bulk, dictionary and explicit meaning',()=>{const x=parseBulk('Cat\nDog = كلب صغير = 🐕\nUnknown\n__proto__','words','demo');assert.equal(x.length,4);assert.equal(x[0].ar,'قطة');assert.equal(x[1].emoji,'🐕');assert.equal(x[2].ar,'');assert.equal(x[3].ar,'');});
+test('bulk sentences no dictionary',()=>assert.equal(parseBulk('Cat','sentences','demo')[0].ar,''));
+test('spelling and tokenization',()=>{assert.deepEqual(spelling('Fish'),['F','I','S','H']);assert.deepEqual(tokens("It's a cat."),["It's",'a','cat','.']);assert.deepEqual(sentences('Hello!\nI am here.'),['Hello!','I am here.']);});
+test('letter names by accent',()=>{assert.equal(letterName('A','en-US'),'ay');assert.equal(letterName('Z','en-GB'),'zed');});
+test('progress tracks skills independently',()=>{const d=initial();record(d,'w0','meaning',true,1000);assert.equal(d.stars,1);assert.equal(d.progress.w0.meaning.due,86401000);assert.equal(isDue(d,'w0',1000),true);record(d,'w0','meaning',false,1000);assert.equal(d.progress.w0.meaning.streak,0);assert.equal(d.progress.w0.meaning.due,601000);});
+test('choices unique, includes answer',()=>{const d=initial();const x=d.items[0];const c=choices(x,d.items.filter(i=>i.type==='words'),'meaning');assert.equal(c.length,4);assert.equal(new Set(c).size,4);assert.ok(c.includes(x.ar));});
+test('invalid version, orphan, duplicate and prototype IDs rejected',()=>{const d=initial();assert.throws(()=>validate({...d,version:99}));assert.throws(()=>validate({...d,items:[{...d.items[0],unit:'missing'}]}));assert.throws(()=>validate({...d,items:[d.items[0],d.items[0]]}));assert.throws(()=>validate({...d,items:[{...d.items[0],id:'__proto__'}]}));});
+test('backup roundtrip and clamping',()=>{const d=initial();record(d,'w0','writing',true);d.settings.rate=10;const x=validate(JSON.parse(JSON.stringify(d)));assert.equal(x.settings.rate,1.2);assert.equal(x.progress.w0.writing.correct,1);});
+test('escapes user HTML',()=>assert.equal(esc('<img onerror="x">'),'&lt;img onerror=&quot;x&quot;&gt;'));

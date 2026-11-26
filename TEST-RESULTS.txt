@@ -1,0 +1,95 @@
+
+> little-english@0.1.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: ordered playback, repeat, rate, voice and state
+ok 1 - ordered playback, repeat, rate, voice and state
+  ---
+  duration_ms: 23.865645
+  type: 'test'
+  ...
+# Subtest: stop cancels remaining sequence
+ok 2 - stop cancels remaining sequence
+  ---
+  duration_ms: 21.063145
+  type: 'test'
+  ...
+# Subtest: missing speech capability reports error
+ok 3 - missing speech capability reports error
+  ---
+  duration_ms: 0.440202
+  type: 'test'
+  ...
+# Subtest: initial valid
+ok 4 - initial valid
+  ---
+  duration_ms: 1.96833
+  type: 'test'
+  ...
+# Subtest: bulk, dictionary and explicit meaning
+ok 5 - bulk, dictionary and explicit meaning
+  ---
+  duration_ms: 2.354301
+  type: 'test'
+  ...
+# Subtest: bulk sentences no dictionary
+ok 6 - bulk sentences no dictionary
+  ---
+  duration_ms: 0.206971
+  type: 'test'
+  ...
+# Subtest: spelling and tokenization
+ok 7 - spelling and tokenization
+  ---
+  duration_ms: 0.769927
+  type: 'test'
+  ...
+# Subtest: letter names by accent
+ok 8 - letter names by accent
+  ---
+  duration_ms: 0.209245
+  type: 'test'
+  ...
+# Subtest: progress tracks skills independently
+ok 9 - progress tracks skills independently
+  ---
+  duration_ms: 0.221223
+  type: 'test'
+  ...
+# Subtest: choices unique, includes answer
+ok 10 - choices unique, includes answer
+  ---
+  duration_ms: 0.346572
+  type: 'test'
+  ...
+# Subtest: invalid version, orphan, duplicate and prototype IDs rejected
+ok 11 - invalid version, orphan, duplicate and prototype IDs rejected
+  ---
+  duration_ms: 0.308704
+  type: 'test'
+  ...
+# Subtest: backup roundtrip and clamping
+ok 12 - backup roundtrip and clamping
+  ---
+  duration_ms: 0.522646
+  type: 'test'
+  ...
+# Subtest: escapes user HTML
+ok 13 - escapes user HTML
+  ---
+  duration_ms: 0.38504
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.351694
+
+Syntax checks: PASS (app.js, core.js, audio.js, storage.js, sw.js).
+Browser smoke test: attempted, BLOCKED by Chromium administrator navigation policy (ERR_BLOCKED_BY_ADMINISTRATOR), before the application loaded. No browser UI/offline integration or real device audio/microphone test result is claimed.

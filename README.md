@@ -39,3 +39,8 @@
 `npm test` (Node 22؛ لا يحتاج npm install). راجع TEST-RESULTS.txt. اختبار المتصفح الاختياري يحتاج Python وPlaywright وChromium (`pip install playwright` ثم `playwright install chromium` ثم `python tests/browser_smoke.py`). يمكن تحديد مسار Chromium عبر CHROMIUM_PATH. الاختبار يحاكي النطق ولا يقيس جودة الصوت الحقيقي.
 
 اختبار قبول على جهاز الطفل: إضافة وحدة وكلمات وجملة وقطعة، تغيير اللهجة والسرعة، النطق والتهجئة، قطع التشغيل عند التنقل، تجربة لعبة، إعادة فتح الموقع والتحقق من البيانات، تصدير واستعادة نسخة، ثم تشغيل وضع الطيران وتجربة إعادة الفتح، واختبار النطق والتسجيل حسب الجهاز.
+
+
+## Version 0.3.0 — Google Gemini TTS without Cloud Billing
+
+The current voice integration uses Gemini 3.8 Flash TTS through a Cloudflare Worker. The Google API key is stored only as a Cloudflare Worker Secret, never in the browser or GitHub. Setup steps are in [cloudflare-worker/README.md](cloudflare-worker/README.md). The older Cloud Run / Chirp deployment is legacy and is not used.

@@ -93,3 +93,11 @@ ok 13 - escapes user HTML
 
 Syntax checks: PASS (app.js, core.js, audio.js, storage.js, sw.js).
 Browser smoke test: attempted, BLOCKED by Chromium administrator navigation policy (ERR_BLOCKED_BY_ADMINISTRATOR), before the application loaded. No browser UI/offline integration or real device audio/microphone test result is claimed.
+
+
+V0.3.0 Gemini TTS integration verification
+- GitHub Actions workflow: Little English tests
+- Commit: 44a39d6cc9d0a1494d5b85e13b0e5554837b086c
+- Result: 25 tests passed, 0 failed
+- Coverage added: Gemini Worker config validation, family-token generation, audio cache keys, CORS, authentication, request validation, Gemini request payload, WAV response parsing, and quota error mapping
+- Live Google API and Cloudflare deployment are not included in automated tests; they require the user's private API key and Worker secrets.

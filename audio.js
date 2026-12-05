@@ -1,4 +1,4 @@
-import {cloudConfig,cloudAudio} from './chirp.js';
+import {cloudConfig,cloudAudio} from './gemini.js';
 export class Speaker{
  constructor({onError=()=>{},onState=()=>{}}={}){this.onError=onError;this.onState=onState;this.generation=0;this.current=null;this.resolve=null;this.timer=null;this.busy=false;this.abort=null;this.player=null;}
  voices(){return globalThis.speechSynthesis?.getVoices?.().filter(v=>/^en(?:-|_)/i.test(v.lang))??[];}

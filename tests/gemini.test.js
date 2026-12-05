@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+globalThis.crypto ||= webcrypto;
+import { validateCloudConfig, createFamilyToken, audioKey, voiceNames } from '../gemini.js';
+test('Gemini Worker config accepts only secure workers.dev endpoint and a 256-bit token',()=>{const good={enabled:true,endpoint:'https://little-english.user.workers.dev/',token:'a'.repeat(64),voice:'Leda'};assert.deepEqual(validateCloudConfig(good),{enabled:true,endpoint:'https://little-english.user.workers.dev',token:'a'.repeat(64),voice:'Leda'});for(const endpoint of ['http://little-english.user.workers.dev','https://workers.dev.evil.test','https://little-english.user.workers.dev/path','https://little-english.user.workers.dev/?x=1'])assert.throws(()=>validateCloudConfig({...good,endpoint}));assert.throws(()=>validateCloudConfig({...good,token:'short'}));});
+test('family token is random 64-character hexadecimal and voices are allowlisted',()=>{const a=createFamilyToken(),b=createFamilyToken();assert.match(a,/^[a-f0-9]{64}$/);assert.notEqual(a,b);assert.equal(voiceNames.length,30);assert.ok(voiceNames.includes('Leda'));});
+test('audio cache key changes with content, locale, voice and endpoint',async()=>{const a=await audioKey('Cat','en-US','Leda','https://little-english.user.workers.dev');assert.equal(a,await audioKey('Cat','en-US','Leda','https://little-english.user.workers.dev'));assert.notEqual(a,await audioKey('Cat','en-GB','Leda','https://little-english.user.workers.dev'));assert.notEqual(a,await audioKey('Cat','en-US','Kore','https://little-english.user.workers.dev'));assert.notEqual(a,await audioKey('Dog','en-US','Leda','https://little-english.user.workers.dev'));});

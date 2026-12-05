@@ -4,6 +4,7 @@ const VOICES=new Set(['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Ao
 function equalSecret(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});}
 function decodeBase64(s){const binary=atob(s),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;}
+function pcmToWav(pcm){const wav=new Uint8Array(44+pcm.length),v=new DataView(wav.buffer);wav.set([82,73,70,70],0);v.setUint32(4,36+pcm.length,true);wav.set([87,65,86,69,102,109,116,32],8);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);wav.set([100,97,116,97],36);v.setUint32(40,pcm.length,true);wav.set(pcm,44);return wav;}
 function findAudio(p){if(p?.output_audio?.data)return p.output_audio.data;for(const step of p?.steps||[]){if(step.type!=='model_output')continue;for(const part of step.content||[])if(part.type==='audio'&&part.data)return part.data;}return null;}
 function validateBody(b){if(!b||typeof b.text!=='string')throw Error('النص غير صالح.');const text=b.text.trim();if(!text||text.length>4000)throw Error('النص فارغ أو أطول من الحد المسموح.');if(!['en-US','en-GB'].includes(b.locale))throw Error('اللهجة غير مدعومة.');if(!VOICES.has(b.voice))throw Error('الصوت المختار غير مدعوم.');return {text,locale:b.locale,voice:b.voice};}
 export function createHandler({fetcher=fetch,now=()=>Date.now()}={}){
@@ -24,13 +25,14 @@ export function createHandler({fetcher=fetch,now=()=>Date.now()}={}){
   let body;try{const raw=await request.text();if(raw.length>10000)return json({error:'request_too_large'},413,cors);body=validateBody(JSON.parse(raw));}catch(error){return json({error:'invalid_request',message:error.message},400,cors);}
   const accent=body.locale==='en-GB'?'natural contemporary British English accent':'natural General American English accent';
   const style='A warm, patient English teacher helping a young learner. Speak clearly and gently, at a moderately slow pace, with crisp and natural pronunciation. Use a '+accent+'. Read the supplied words exactly; do not add or omit words.';
-  const payload={model:MODEL,input:[{type:'user_input',content:[{type:'text',text:body.text,annotations:[{type:'speech_metadata',style}]}]}],response_format:{type:'audio',mime_type:'audio/wav',sample_rate:24000},generation_config:{speech_config:[{voice:body.voice}]}};
+  const payload={model:MODEL,input:[{type:'user_input',content:[{type:'text',text:body.text,annotations:[{type:'speech_metadata',style}]}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice:body.voice}]}};
   let upstream;try{upstream=await fetcher('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify(payload),signal:AbortSignal.timeout(45000)});}catch{return json({error:'google_unreachable',message:'تعذر الاتصال بخدمة Google. حاول لاحقًا.'},503,cors);}
   if(!upstream.ok){if(upstream.status===429)return json({error:'google_quota',message:'وصلنا مؤقتًا إلى حد الاستخدام المجاني من Google. حاول لاحقًا.'},429,cors);if(upstream.status===401||upstream.status===403)return json({error:'google_key',message:'تحقق من مفتاح Gemini وصلاحياته.'},502,cors);if(upstream.status===400)return json({error:'google_request',message:'رفضت Google طلب الصوت. تحقق من النص والصوت المختار.'},422,cors);return json({error:'google_error',message:'حدث خطأ مؤقت في خدمة Google ('+upstream.status+').' },503,cors);}
   let result;try{result=await upstream.json();}catch{return json({error:'invalid_google_response'},502,cors);}
   const encoded=findAudio(result);if(!encoded)return json({error:'missing_audio',message:'لم تُرجع Google ملفًا صوتيًا.'},502,cors);
-  let audio;try{audio=decodeBase64(encoded);}catch{return json({error:'invalid_audio'},502,cors);}
-  if(audio.length<44||audio.length>12*1024*1024||String.fromCharCode(...audio.slice(0,4))!=='RIFF'||String.fromCharCode(...audio.slice(8,12))!=='WAVE')return json({error:'invalid_wav',message:'تنسيق الصوت المستلم غير صالح.'},502,cors);
+  let pcm;try{pcm=decodeBase64(encoded);}catch{return json({error:'invalid_audio'},502,cors);}
+  if(pcm.length<2||pcm.length>12*1024*1024-44||pcm.length%2!==0)return json({error:'invalid_pcm',message:'بيانات الصوت المستلمة غير صالحة.'},502,cors);
+  const audio=pcmToWav(pcm);
   return new Response(audio,{status:200,headers:{...cors,'Content-Type':'audio/wav','Content-Length':String(audio.length),'Cache-Control':'no-store','X-Audio-Model':MODEL}});
  }};
 }

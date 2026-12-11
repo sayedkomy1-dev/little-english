@@ -32,7 +32,7 @@ The Google API key is never entered into the website or committed to GitHub. The
 ## Technical details
 - POST /synthesize; GET /health.
 - Model: gemini-3.8-flash-tts.
-- Gemini unary TTS requests return a complete 24 kHz mono 16-bit WAV file; the Worker validates and forwards it unchanged.
+- The Worker accepts Gemini's 24 kHz mono 16-bit raw PCM output and complete WAV output, normalizing either to a browser-ready WAV file.
 - Browser audio cache: up to 500 clips, keyed by text, accent, voice, and Worker endpoint. Cached clips can play offline while retained by the browser.
 - Browser playback speed is adjusted after generation.
 - CORS allows only the Little English GitHub Pages origin. The Worker also requires the private family token.

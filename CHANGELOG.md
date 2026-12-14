@@ -1,5 +1,13 @@
 # Changelog
 
+## V0.4.2 — 2026-12-14
+
+### Fixed
+- Navigation is now network-first: a page load asks the network for `index.html` and only falls back to the
+  cached copy when offline. Before, the shell was cache-first, so a new release could keep serving the old
+  HTML from the previous cache.
+- Service-worker cache bumped to `little-english-shell-v0.4.2`.
+
 ## V0.4.1 — 2026-12-14
 
 ### Added

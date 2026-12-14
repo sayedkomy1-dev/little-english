@@ -1,5 +1,21 @@
 # Changelog
 
+## V0.4.4 — 2026-12-14
+
+### Added
+- Local audio library: in the parent panel, each content row has a «🎧 صوت» button that imports an
+  audio file for that word or sentence. It is stored in the browser cache and played before any cloud
+  or device voice, so the parent can drop in high-quality recordings or audio generated elsewhere and
+  the child hears that instead of the device voice. Offline works.
+- The audio-source badge gained `Local Audio` for that path.
+
+### Why
+Google's TTS is wired but refused for this account, so the app needs a better engine that works now.
+A local library is the part of that which needs no account, no card and no network.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.4.4`.
+
 ## V0.4.3 — 2026-12-14
 
 ### Fixed

@@ -14,6 +14,14 @@ export function validateCloudConfig(c){
 export function cloudConfig(){try{return validateCloudConfig(JSON.parse(localStorage.getItem(CONFIG_KEY)||'{}'));}catch{return {enabled:false,endpoint:'',token:'',voice:'Leda'};}}
 export function saveCloudConfig(c){const out=validateCloudConfig(c);localStorage.setItem(CONFIG_KEY,JSON.stringify(out));return out;}
 export function createFamilyToken(){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
+const LOCAL_CACHE='little-english-local-audio-v1';
+export async function localKey(text){const bytes=new TextEncoder().encode('local:'+normLocal(text));const hash=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');}
+function normLocal(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ');}
+export async function getLocalAudio(text){try{const c=await caches.open(LOCAL_CACHE);const r=await c.match('./local/'+await localKey(text));return r?await r.blob():null;}catch{return null;}}
+export async function hasLocalAudio(text){return !!(await getLocalAudio(text));}
+export async function saveLocalAudio(text,blob){const c=await caches.open(LOCAL_CACHE);await c.put('./local/'+await localKey(text),new Response(blob,{headers:{'Content-Type':blob.type||'audio/mpeg'}}));return true;}
+export async function deleteLocalAudio(text){const c=await caches.open(LOCAL_CACHE);await c.delete('./local/'+await localKey(text));return true;}
+export async function countLocalAudio(){try{const c=await caches.open(LOCAL_CACHE);return (await c.keys()).length;}catch{return 0;}}
 export async function audioKey(text,locale,voice,endpoint){const bytes=new TextEncoder().encode(JSON.stringify([2,'gemini-3.8-flash-tts',endpoint,locale,voice,text]));const hash=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');}
 async function authorizedFetch(url,config,options={}){return fetch(url,{...options,headers:{...(options.headers||{}),Authorization:'Bearer '+config.token},credentials:'omit',cache:'no-store',redirect:'error'});}
 export async function cloudHealth(config){const c=validateCloudConfig({...config,enabled:true});const response=await authorizedFetch(c.endpoint+'/health',c,{method:'GET'});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw Error(data.message||data.error||('Worker HTTP '+response.status));return data;}

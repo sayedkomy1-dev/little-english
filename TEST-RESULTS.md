@@ -16,6 +16,7 @@
 | Deployed Worker source vs repository | deployed build now matches 536a0297, including the PCM->WAV fix |
 | App -> Worker connection test inside the published app (parent panel, فحص الاتصال) | 200, toast "الاتصال ناجح — gemini-3.8-flash-tts" |
 | Pressing the word "Cat" in the published app with the Google engine enabled | cloud attempt made, app fell back to the device voice with "تعذر الصوت السحابي؛ تم استخدام صوت الجهاز مؤقتًا." |
+| Local audio import + playback (V0.4.4), in the published app | parent panel -> «🎧 صوت» on Cat -> file imported -> cache holds 1 item -> pressing Cat shows badge "Local Audio" with no cloud or device fallback. The imported file was a generated 440 Hz test tone, so this proves the path, not the sound of a word. |
 | Published assets after V0.4.2 | sw.js serves little-english-shell-v0.4.2, package.json serves 0.4.2, index.html carries the audio-source badge |
 
 ## NOT proven, and therefore not claimed

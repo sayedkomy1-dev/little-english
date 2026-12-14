@@ -1,5 +1,22 @@
 # Changelog
 
+## V0.4.9 — 2026-12-14
+
+### Added
+- «القواعد» Grammar is now its own section in the app and its own content type in the parent panel:
+  one entry per rule example, the English example on top and the Arabic explanation under it, audible
+  and word-tappable like any other item. The parent adds and edits them with the same bulk editor, so
+  no code change is needed for new grammar content.
+- Import a word list from a file: `📄 استيراد قائمة من ملف` takes a .txt or .csv and adds it to the
+  current unit and type, with the same duplicate check as pasting.
+- Bulk paste accepts tab-separated lines (straight from a spreadsheet), `=` or `|`, and ignores
+  leading bullets and numbering (`- Cat`, `1. Cat`).
+
+### Notes
+- This pulls the first slice of the brief's V0.6 import work forward, because the owner supplies his
+  own content and the paste/file path is the step he hits first. Grammar exercises are not built yet.
+- Service-worker cache bumped to `little-english-shell-v0.4.9`.
+
 ## V0.4.8 — 2026-12-14
 
 ### Changed

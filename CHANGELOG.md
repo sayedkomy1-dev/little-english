@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.4.7 — 2026-12-14
+
+### Fixed
+- Batch import threw `localTexts is not defined` on the first file, because V0.4.6 removed the index but
+  left a reference behind. Found by importing a file in the published app, not by the tests.
+- Service-worker cache bumped to `little-english-shell-v0.4.7`.
+
 ## V0.4.6 — 2026-12-14
 
 ### Fixed

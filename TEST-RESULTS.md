@@ -22,6 +22,8 @@
 | Grammar section (V0.5.0), in the published app | parent panel -> القواعد -> pasted 3 examples -> "تمت إضافة 3 عنصر" -> القواعد (3) -> the Grammar tile lists them -> opening one shows the English example, the Arabic explanation and the play controls. Reloading the app afterwards opens normally. |
 | Word list from a file (V0.4.9) | imported a 5-line tab-separated .txt into الكلمات: words went 6 -> 9, the two names that already existed were skipped, no error. |
 | Data validator with grammar (V0.5.0) | 28/28 tests pass, including two new ones: a grammar item validates, and tab/bullet/numbered bulk lines parse. |
+| ZIP import (V0.5.1), in the published app | uploaded a 4-file zip with one entry inside a folder (`sub/Elephant.wav`): the app found 4 audio files, matched the 2 whose words existed, left them alone as already present, and listed `Elephant.wav` and `Zebra.wav` as having no matching word. Nothing was dropped silently. |
+| Partial library falls back cleanly | word without local audio (Apple) -> badge "Device Voice"; word with local audio (Cat) -> badge "Local Audio". Same session, same screen. |
 | Published assets after V0.4.2 | sw.js serves little-english-shell-v0.4.2, package.json serves 0.4.2, index.html carries the audio-source badge |
 
 ## NOT proven, and therefore not claimed

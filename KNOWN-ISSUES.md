@@ -49,9 +49,10 @@ worker updates.
 V0.4.5+ imports many files at once or a whole folder, matches them by name (extension ignored,
 number prefixes tolerated), skips what is already there, and reports matched / present / unmatched /
 failed. Coverage per unit is shown.
-Still missing: zip archives (folders work, zip files do not), any generation of the audio itself,
-a per-item "replace this one" review screen, and export of the audio library. The files have to be
-recorded or produced outside the app.
+Still missing: any generation of the audio itself, a per-item "replace this one" review screen, and
+export of the audio library. The files have to be recorded or produced outside the app.
+Limits: each audio file up to 8 MB, and the whole archive has to fit in memory, so a very large zip
+(many hundreds of MB) is not streamed yet.
 
 ## 3d. Grammar is notes, not a lab yet
 V0.4.9/V0.5.0 give grammar its own section and content type: one entry per rule example, English

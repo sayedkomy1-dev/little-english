@@ -1,0 +1,30 @@
+# Changelog
+
+## V0.4.0 — 2026-12-14
+
+Not "Google AI Voice Stable". The Google path is wired and configured but currently
+refused by Google for this account; see KNOWN-ISSUES.md.
+
+### Changed
+- Cloud request timeout raised from 25 s to 60 s in `audio.js`, so the app no longer
+  cancels a request the Worker is still completing (the Worker waits up to 45 s on Google).
+- Service worker cache renamed to `little-english-shell-v0.4.0`, and it now calls
+  `skipWaiting()` on install so an update replaces the old shell instead of waiting for
+  every tab to close.
+- `package.json` version 0.3.0 -> 0.4.0.
+
+### Deployed outside this repository
+- Cloudflare Worker `little-english-voice` redeployed from commit 536a0297 on
+  2026-12-14T11:37:42Z. It previously ran the Dec 5 build, which lacked the
+  PCM -> WAV normalisation.
+- Worker secrets `GEMINI_API_KEY` and `APP_TOKEN` created (values never stored in the
+  repository, the app bundle or any report).
+
+## V0.3.0 — Gemini Voice
+- Gemini 3.8 Flash TTS through a Cloudflare Worker, with PCM/WAV normalisation and tests.
+
+## V0.2.0
+- Google Chirp 3 HD path (legacy; requires Cloud billing, not used).
+
+## V0.1.0
+- First PWA release.

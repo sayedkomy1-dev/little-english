@@ -1,5 +1,22 @@
 # Changelog
 
+## V0.5.1 — 2026-12-14
+
+### Added
+- One import panel for everything he has: a ZIP of audio, loose audio files, a TXT/TSV list, a CSV with a
+  word column and an optional translation column, or a whole folder — all in one selection.
+- ZIP support in the app itself, no library: stored and deflate entries, flat or inside folders, matched
+  by the file's own name. Entries are processed in small batches so a large archive does not freeze the page.
+- Matching ignores case, diacritics, numbering and folder paths (`sub/Café 01.mp3` finds `Cafe`).
+- The report never drops anything silently: new text items, matched audio, already-present audio,
+  audio files with no matching word (listed), failures (listed), and how many items still have no audio.
+
+### Tests
+- 31 tests, including file-name matching, CSV with and without a header, and a ZIP reader round-trip.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.5.1`.
+
 ## V0.5.0 — 2026-12-14
 
 ### Fixed

@@ -19,3 +19,53 @@ export function isDue(d,id,now=Date.now()){const p=d.progress[id];return !p||['m
 export function choices(item,items,kind,rng=Math.random){const field=kind==='meaning'?'ar':'text';const target=item[field];if(!target)return [];const pool=[...new Set(items.map(x=>x[field]).filter(x=>x&&norm(x)!==norm(target)))];return shuffle([target,...shuffle(pool,rng).slice(0,3)],rng);}
 
 export function letterName(c,locale){const names={A:"ay",B:"bee",C:"see",D:"dee",E:"ee",F:"eff",G:"gee",H:"aitch",I:"eye",J:"jay",K:"kay",L:"el",M:"em",N:"en",O:"oh",P:"pee",Q:"cue",R:"ar",S:"ess",T:"tee",U:"you",V:"vee",W:"double you",X:"ex",Y:"why",Z:locale==="en-GB"?"zed":"zee"};return names[c]??c;}
+
+export function stripDiacritics(x){return String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+export function nameKey(x){return stripDiacritics(String(x??'').split(/[\\/]/).pop()).toLowerCase().replace(/\.[A-Za-z0-9]{1,5}$/,'').replace(/[_\s]+/g,' ').replace(/^\d+[\s._-]+/,'').trim();}
+export function parseCsv(text){
+ const rows=[];let row=[],cell='',q=false;
+ const s=String(text??'').replace(/^\uFEFF/,'');
+ for(let i=0;i<s.length;i++){const c=s[i];
+  if(q){if(c==='"'){if(s[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=c;}
+  else if(c==='"')q=true;
+  else if(c===','||c===';'){row.push(cell);cell='';}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[];}
+  else cell+=c;}
+ row.push(cell);if(row.some(x=>x.trim()!==''))rows.push(row);
+ return rows;
+}
+export function csvToLines(rows){
+ if(!rows.length)return '';
+ const head=rows[0].map(x=>x.trim().toLowerCase());
+ const isHeader=head.some(h=>['word','english','كلمة','الكلمة','sentence','جملة','meaning','الترجمة','arabic'].includes(h));
+ const body=isHeader?rows.slice(1):rows;
+ return body.map(r=>{const en=String(r[0]??'').trim();const ar=String(r[1]??'').trim();if(!en)return '';return ar?en+' = '+ar:en;}).filter(Boolean).join('\n');
+}
+export function zipEntries(buffer){
+ const u=new Uint8Array(buffer),dv=new DataView(buffer);
+ let eocd=-1;
+ for(let i=u.length-22;i>=0&&i>u.length-70000;i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+ if(eocd<0)throw Error('ملف ZIP غير صالح');
+ const total=dv.getUint16(eocd+10,true),cdOff=dv.getUint32(eocd+16,true);
+ let p=cdOff;const out=[];
+ for(let n=0;n<total&&p+46<=u.length;n++){
+  if(dv.getUint32(p,true)!==0x02014b50)break;
+  const method=dv.getUint16(p+10,true),compSize=dv.getUint32(p+20,true),uncompSize=dv.getUint32(p+24,true);
+  const nameLen=dv.getUint16(p+28,true),extraLen=dv.getUint16(p+30,true),commentLen=dv.getUint16(p+32,true),localOff=dv.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nameLen));
+  p+=46+nameLen+extraLen+commentLen;
+  if(name.endsWith('/'))continue;
+  if(dv.getUint32(localOff,true)!==0x04034b50)continue;
+  const lNameLen=dv.getUint16(localOff+26,true),lExtraLen=dv.getUint16(localOff+28,true);
+  const dataStart=localOff+30+lNameLen+lExtraLen;
+  out.push({name,method,compSize,uncompSize,dataStart});
+ }
+ return out;
+}
+export async function zipBlob(buffer,entry){
+ const u=new Uint8Array(buffer,entry.dataStart,entry.compSize);
+ if(entry.method===0)return new Blob([u]);
+ if(entry.method!==8)throw Error('ضغط غير مدعوم');
+ const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+ return new Blob([await new Response(stream).arrayBuffer()]);
+}

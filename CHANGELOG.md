@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.4.8 — 2026-12-14
+
+### Changed
+- Batch import tolerates the number prefixes that downloads and exporters add: `01 Cat.mp3`, `2-Cat.mp3`
+  and `Cat 3.mp3` all match the word `Cat`.
+- Service-worker cache bumped to `little-english-shell-v0.4.8`.
+
 ## V0.4.7 — 2026-12-14
 
 ### Fixed

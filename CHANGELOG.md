@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.4.6 — 2026-12-14
+
+### Fixed
+- Coverage and the "already has audio" check now look at the audio cache itself instead of a separate
+  index, so audio imported by V0.4.4 (before the index existed) is counted and is not imported twice.
+- Service-worker cache bumped to `little-english-shell-v0.4.6`.
+
 ## V0.4.5 — 2026-12-14
 
 ### Added

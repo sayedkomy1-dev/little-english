@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.4.1 — 2026-12-14
+
+### Added
+- Audio-source indicator: a small badge in the footer shows `Google AI Voice`, `Cached Google Voice`
+  or `Device Voice`, so it is visible which engine actually produced the sound.
+- Request deduplication: two presses for the same text while a request is in flight now share one
+  Worker call instead of sending two.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.4.1` so these files reach existing users.
+
 ## V0.4.0 — 2026-12-14
 
 Not "Google AI Voice Stable". The Google path is wired and configured but currently

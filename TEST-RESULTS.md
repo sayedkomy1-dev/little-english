@@ -19,6 +19,9 @@
 | Local audio import + playback (V0.4.4), in the published app | parent panel -> «🎧 صوت» on Cat -> file imported -> cache holds 1 item -> pressing Cat shows badge "Local Audio" with no cloud or device fallback. The imported file was a generated 440 Hz test tone, so this proves the path, not the sound of a word. |
 | Batch audio import (V0.4.8), in the published app | Dog.wav -> "تم استيراد 1 من 1 ملفًا" and coverage went 1 -> 2 of 9; Cat.wav again -> "تُرك كما هو (موجود بالفعل): 1"; Zebra.wav -> "لم يطابق أي عنصر (1)". The upload harness prefixes file names with a number, and the matcher handled it. |
 | Coverage line after V0.4.6 | Counts audio that exists in the cache, including audio imported before the index existed (showed 1 of 9 while the old code showed 0). |
+| Grammar section (V0.5.0), in the published app | parent panel -> القواعد -> pasted 3 examples -> "تمت إضافة 3 عنصر" -> القواعد (3) -> the Grammar tile lists them -> opening one shows the English example, the Arabic explanation and the play controls. Reloading the app afterwards opens normally. |
+| Word list from a file (V0.4.9) | imported a 5-line tab-separated .txt into الكلمات: words went 6 -> 9, the two names that already existed were skipped, no error. |
+| Data validator with grammar (V0.5.0) | 28/28 tests pass, including two new ones: a grammar item validates, and tab/bullet/numbered bulk lines parse. |
 | Published assets after V0.4.2 | sw.js serves little-english-shell-v0.4.2, package.json serves 0.4.2, index.html carries the audio-source badge |
 
 ## NOT proven, and therefore not claimed

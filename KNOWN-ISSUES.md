@@ -31,7 +31,8 @@ It is bound to its own service account, which was granted `Service Usage Consume
 costs nothing and is unused. Delete it if only one key should remain.
 
 ## 3. Not implemented yet in the app
-- No diagnostics page, no in-app update banner, no audio library export.
+- No diagnostics page and no audio library export. (An update notice does exist: the app toasts
+  "يتوفر تحديث…" when a new service worker is installed; an earlier version of this file said otherwise.)
 - The family link token is stored per browser; a new device needs it entered once in the
   parent panel.
 
@@ -51,6 +52,12 @@ failed. Coverage per unit is shown.
 Still missing: zip archives (folders work, zip files do not), any generation of the audio itself,
 a per-item "replace this one" review screen, and export of the audio library. The files have to be
 recorded or produced outside the app.
+
+## 3d. Grammar is notes, not a lab yet
+V0.4.9/V0.5.0 give grammar its own section and content type: one entry per rule example, English
+example plus Arabic explanation, audible and word-tappable, all editable from the parent panel.
+Missing from the brief's Grammar Lab: exercises (choose the right form, correct the mistake, reorder),
+scoring, and a rule-level grouping so several examples sit under one rule title.
 
 ## 4. Family token is not authentication
 `APP_TOKEN` gates the Worker for one family's use. CORS alone is not authentication and

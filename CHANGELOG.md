@@ -1,5 +1,13 @@
 # Changelog
 
+## V0.4.3 — 2026-12-14
+
+### Fixed
+- The service worker now fetches same-origin assets from the network first and only falls back to the
+  cache when offline, updating the cache on the way. Cache-first meant a release could keep serving the
+  previous app.js even after the shell HTML had updated.
+- Cache bumped to `little-english-shell-v0.4.3`.
+
 ## V0.4.2 — 2026-12-14
 
 ### Fixed

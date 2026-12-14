@@ -19,6 +19,12 @@ billing. Billing is excluded by the project owner.
 Next step: the owner completes Google age verification, then re-test. If Google still
 refuses after that, do not add workarounds; report it.
 
+**Planned move (2026-12-14):** the owner asked for the Google side of this project to run on
+sayedkomy1@gmail.com instead of info.welivequran@gmail.com. That switch is not done: signing in
+to sayedkomy1@gmail.com stops at the password step (the stored password is rejected by Google,
+and the account offers only password or passkey, no SMS or phone prompt). Nothing on the
+info.welivequran side has been changed or deleted.
+
 ## 2. A second API key exists in the project
 `Gemini API Key 2` was created on 2026-12-14 while testing whether the 403 was key-specific.
 It is bound to its own service account, which was granted `Service Usage Consumer`. It

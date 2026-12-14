@@ -19,8 +19,12 @@ export async function localKey(text){const bytes=new TextEncoder().encode('local
 function normLocal(t){return String(t||'').trim().toLowerCase().replace(/\s+/g,' ');}
 export async function getLocalAudio(text){try{const c=await caches.open(LOCAL_CACHE);const r=await c.match('./local/'+await localKey(text));return r?await r.blob():null;}catch{return null;}}
 export async function hasLocalAudio(text){return !!(await getLocalAudio(text));}
-export async function saveLocalAudio(text,blob){const c=await caches.open(LOCAL_CACHE);await c.put('./local/'+await localKey(text),new Response(blob,{headers:{'Content-Type':blob.type||'audio/mpeg'}}));return true;}
-export async function deleteLocalAudio(text){const c=await caches.open(LOCAL_CACHE);await c.delete('./local/'+await localKey(text));return true;}
+const LOCAL_INDEX='little-english-local-index-v1';
+function localIndex(){try{return new Set(JSON.parse(localStorage.getItem(LOCAL_INDEX)||'[]'));}catch{return new Set();}}
+function saveLocalIndex(set){try{localStorage.setItem(LOCAL_INDEX,JSON.stringify([...set]));}catch{}}
+export function localTexts(){return [...localIndex()];}
+export async function saveLocalAudio(text,blob){const c=await caches.open(LOCAL_CACHE);await c.put('./local/'+await localKey(text),new Response(blob,{headers:{'Content-Type':blob.type||'audio/mpeg'}}));const idx=localIndex();idx.add(normLocal(text));saveLocalIndex(idx);return true;}
+export async function deleteLocalAudio(text){const c=await caches.open(LOCAL_CACHE);await c.delete('./local/'+await localKey(text));const idx=localIndex();idx.delete(normLocal(text));saveLocalIndex(idx);return true;}
 export async function countLocalAudio(){try{const c=await caches.open(LOCAL_CACHE);return (await c.keys()).length;}catch{return 0;}}
 export async function audioKey(text,locale,voice,endpoint){const bytes=new TextEncoder().encode(JSON.stringify([2,'gemini-3.8-flash-tts',endpoint,locale,voice,text]));const hash=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');}
 async function authorizedFetch(url,config,options={}){return fetch(url,{...options,headers:{...(options.headers||{}),Authorization:'Bearer '+config.token},credentials:'omit',cache:'no-store',redirect:'error'});}

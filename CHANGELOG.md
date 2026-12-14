@@ -1,5 +1,17 @@
 # Changelog
 
+## V0.4.5 — 2026-12-14
+
+### Added
+- Batch audio import in the parent panel: choose many files at once, or a whole folder. Each file is
+  matched to content by its name (extension ignored, case and spacing normalised), so `Cat.mp3` and
+  `I have a little cat.wav` work with no metadata at all. The panel reports how many matched, how many
+  were left alone because audio already existed, which names matched nothing, and which failed.
+- A coverage line for the current unit: how many of its items already have local audio.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.4.5`.
+
 ## V0.4.4 — 2026-12-14
 
 ### Added

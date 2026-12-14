@@ -1,5 +1,13 @@
 # Changelog
 
+## V0.5.0 — 2026-12-14
+
+### Fixed
+- Adding a grammar item made the app refuse to open with "بيانات الدروس غير صالحة": the data validator
+  still had the old list of allowed content types. Grammar is now a valid type. Found by adding grammar
+  content in the published app and reloading it.
+- Service-worker cache bumped to `little-english-shell-v0.5.0`.
+
 ## V0.4.9 — 2026-12-14
 
 ### Added

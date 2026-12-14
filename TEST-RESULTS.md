@@ -17,6 +17,8 @@
 | App -> Worker connection test inside the published app (parent panel, فحص الاتصال) | 200, toast "الاتصال ناجح — gemini-3.8-flash-tts" |
 | Pressing the word "Cat" in the published app with the Google engine enabled | cloud attempt made, app fell back to the device voice with "تعذر الصوت السحابي؛ تم استخدام صوت الجهاز مؤقتًا." |
 | Local audio import + playback (V0.4.4), in the published app | parent panel -> «🎧 صوت» on Cat -> file imported -> cache holds 1 item -> pressing Cat shows badge "Local Audio" with no cloud or device fallback. The imported file was a generated 440 Hz test tone, so this proves the path, not the sound of a word. |
+| Batch audio import (V0.4.8), in the published app | Dog.wav -> "تم استيراد 1 من 1 ملفًا" and coverage went 1 -> 2 of 9; Cat.wav again -> "تُرك كما هو (موجود بالفعل): 1"; Zebra.wav -> "لم يطابق أي عنصر (1)". The upload harness prefixes file names with a number, and the matcher handled it. |
+| Coverage line after V0.4.6 | Counts audio that exists in the cache, including audio imported before the index existed (showed 1 of 9 while the old code showed 0). |
 | Published assets after V0.4.2 | sw.js serves little-english-shell-v0.4.2, package.json serves 0.4.2, index.html carries the audio-source badge |
 
 ## NOT proven, and therefore not claimed

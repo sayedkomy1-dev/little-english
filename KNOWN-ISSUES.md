@@ -44,11 +44,13 @@ GitHub Pages serves the app's files with a ten-minute HTTP cache, so a browser t
 app just before a deploy keeps the old files for up to ten minutes even after the service
 worker updates.
 
-## 3c. The local audio library is manual, one item at a time
-V0.4.4 lets the parent attach an audio file to any word or sentence. There is no batch import, no
-"synthesize the whole lesson" button, and nothing generates those files for him: they have to be
-recorded, or produced elsewhere and imported. A batch importer and a per-lesson progress view are
-the next step if he wants to build a full library.
+## 3c. The local audio library: what exists and what does not
+V0.4.5+ imports many files at once or a whole folder, matches them by name (extension ignored,
+number prefixes tolerated), skips what is already there, and reports matched / present / unmatched /
+failed. Coverage per unit is shown.
+Still missing: zip archives (folders work, zip files do not), any generation of the audio itself,
+a per-item "replace this one" review screen, and export of the audio library. The files have to be
+recorded or produced outside the app.
 
 ## 4. Family token is not authentication
 `APP_TOKEN` gates the Worker for one family's use. CORS alone is not authentication and

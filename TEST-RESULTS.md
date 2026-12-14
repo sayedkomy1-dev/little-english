@@ -14,11 +14,16 @@
 | Worker `/synthesize` for the word "Cat" | 502 `google_key` |
 | Direct call to `generativelanguage.googleapis.com` with the same key | 403 `PERMISSION_DENIED` / `ACCESS_DENIED` |
 | Deployed Worker source vs repository | deployed build now matches 536a0297, including the PCM->WAV fix |
+| App -> Worker connection test inside the published app (parent panel, فحص الاتصال) | 200, toast "الاتصال ناجح — gemini-3.8-flash-tts" |
+| Pressing the word "Cat" in the published app with the Google engine enabled | cloud attempt made, app fell back to the device voice with "تعذر الصوت السحابي؛ تم استخدام صوت الجهاز مؤقتًا." |
+| Published assets after V0.4.2 | sw.js serves little-english-shell-v0.4.2, package.json serves 0.4.2, index.html carries the audio-source badge |
 
 ## NOT proven, and therefore not claimed
 - No Google audio file has been produced for this account yet.
 - The app has not yet been played end to end against the Worker in a browser.
 - Cached replay without a second API call has not yet been observed in the network panel.
+- The audio-source badge has not yet been seen lighting up in a real browser: the test browser kept a
+  ten-minute-old copy of app.js from its HTTP cache. The origin serves the new code; the check is pending.
 - No phone or tablet test was run.
 
 A green unit-test run is not evidence that the voice works.

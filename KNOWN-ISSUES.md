@@ -31,11 +31,18 @@ It is bound to its own service account, which was granted `Service Usage Consume
 costs nothing and is unused. Delete it if only one key should remain.
 
 ## 3. Not implemented yet in the app
-- No on-screen indicator of the audio source (Google / cached Google / device voice).
-- No request queue or deduplication: two fast presses can still produce two Worker calls.
 - No diagnostics page, no in-app update banner, no audio library export.
 - The family link token is stored per browser; a new device needs it entered once in the
   parent panel.
+
+Done in V0.4.1: the audio-source badge (Google AI Voice / Cached Google Voice / Device Voice)
+and in-flight request deduplication. Done in V0.4.2: network-first navigation, so a new release
+no longer stays hidden behind the old service-worker cache.
+
+## 3b. Ten-minute cache window after a deploy
+GitHub Pages serves the app's files with a ten-minute HTTP cache, so a browser that loaded the
+app just before a deploy keeps the old files for up to ten minutes even after the service
+worker updates.
 
 ## 4. Family token is not authentication
 `APP_TOKEN` gates the Worker for one family's use. CORS alone is not authentication and

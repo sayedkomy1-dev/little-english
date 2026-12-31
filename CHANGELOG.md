@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.7.1 — 2026-12-31
+
+### Fixed
+- The parent panel's المتابعة tab threw «tabs is not defined» and left the previous tab on screen:
+  the tab list was a local variable inside the settings view and the new dashboard view could not
+  see it. It is now one module-level list used by both. Found by opening the tab on the live site,
+  which the tests could not catch.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.7.1`.
+
 ## V0.7.0 — 2026-12-31
 
 ### Added

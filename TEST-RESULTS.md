@@ -1,7 +1,7 @@
-# Test results — V0.7.1 (31 December 2026)
+# Test results — V0.8.1 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
-- 49 tests, 49 pass, 0 fail.
+- 54 tests, 54 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
   validation, and merge rules (add new, skip duplicates, keep progress).
 - New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
@@ -60,6 +60,23 @@ Checked in a real Chrome session on the live site:
 
 Found and fixed during this check: the المتابعة tab threw «tabs is not defined» (V0.7.1). The unit
 tests could not catch it because it is a view-scope mistake; the live check did.
+
+## Labs, live (commits `58ef548`, `e9d5de4`)
+Checked in a real Chrome session on the live site:
+1. المختبرات opens with four cards; مختبر الصوتيات renders 92 playable chips (vowels, digraphs,
+   blends, silent letters, Magic E, word families, syllables, rhymes) with no console errors.
+2. مختبر الاستماع → «فرّق بين الصوتين»: the drill showed «1 من 8» with the pair sheep/ship. Pressing
+   استمع twice disabled the button with «انتهت مرات السماع» (the parent's limit is two). Answering
+   showed «الكلمة كانت: ship» and a next button.
+3. مختبر القواعد: the sentence «I love my cat.» was scrambled; picking I, love, my, cat and pressing
+   تحقق gave «تمام! ترتيب صحيح ⭐» with a «جملة أخرى» button.
+
+Found and fixed during this round: the القواعد card in the labs opened the grammar list instead of the
+lab (V0.8.1), and the labs' grammar route now also appears on the grammar list.
+
+Not exercised in the browser: the reading lab's font buttons, translation toggle and comprehension
+questions (the demo reading piece has no questions), and the parent question editor. Their parsing and
+validation are covered by unit tests; the UI paths are simple render toggles.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

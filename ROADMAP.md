@@ -46,3 +46,12 @@ the rest is planned work, kept here so a future agent can pick it up without the
 ## V1.0 — acceptance
 - Regression pass over every feature, browser tests, update path from V0.1 → V1.0 with data intact,
   and a frozen documentation set.
+
+## What remains after V1.0 (honest list)
+- **A real device test.** The offline and upgrade proofs ran in desktop Chrome. A child's phone in
+  airplane mode is still the last mile.
+- **No automated browser suite.** `tests/browser_smoke.py` is optional and needs Playwright installed;
+  the 65 unit tests plus the manual acceptance pass are what backs this release.
+- **Google Gemini TTS** answers 403 for the owner's account. It stays a non-default option.
+- **GitHub 2FA** has to be on for the account before 27 Jan 2027.
+- **Not built:** multiple child profiles, recorded phonics audio, pronunciation scoring, sync.

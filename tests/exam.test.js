@@ -91,3 +91,19 @@ test('printed questions keep the number in its own column and the text in one bl
   assert.match(html, /body\{[^}]*width:210mm/, 'the sheet is A4 wide on screen too');
   if (html.includes('class="words"')) assert.match(html, /<p class="words"><span>/);
 });
+
+test('a printed reorder question never shows the sentence it is asking for', () => {
+  const d = initial();
+  const qs = buildQuestions(d, { count: 3, types: ['reorder'] });
+  assert.ok(qs.length >= 1);
+  const target = qs[0].prompt;
+  const html = printHTML('exam', d, { count: 3, types: ['reorder'], questions: qs });
+  const questionsPart = html.split('نموذج الإجابة')[0];
+  assert.equal(questionsPart.includes(escLike(target)), false, 'the answer sentence must not be printed above the scrambled words');
+  assert.match(questionsPart, /رتّب الكلمات لتكوين جملة/);
+  assert.match(questionsPart, /class="words"/);
+  assert.ok(html.includes('نموذج الإجابة'), 'the answer key still exists, on its own page');
+});
+function escLike(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}

@@ -1,5 +1,18 @@
 # Changelog
 
+## V0.9.4 — 2026-12-31
+
+### Fixed
+- **The printed exam gave away the answer to «رتّب الجملة»**: the question printed the finished
+  sentence above the scrambled words. It now prints the instruction «رتّب الكلمات لتكوين جملة» and the
+  scrambled words only; the sentence appears in the answer key on its own page, where it belongs.
+- The A4 sheet was invisible on screen (white sheet on a white page), so the printed page looked like
+  it used only part of its width. The sheet now sits on a light grey background with a thin border, so
+  its edges — and the equal margins — are visible before printing.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.4`.
+
 ## V0.9.3 — 2026-12-31
 
 ### Changed

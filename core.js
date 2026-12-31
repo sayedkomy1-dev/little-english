@@ -565,6 +565,7 @@ th,td{border:1px solid #000;padding:1.5mm 2mm;text-align:right}
 .key{margin-top:6mm;page-break-before:always}
 .answer{font-size:11pt}
 .note{font-size:9pt;color:#333;margin-top:6mm}
+@media screen{html{background:#e6e6e6}body{margin:8mm auto;box-shadow:0 0 0 1px #bbb}}
 @media print{body{width:auto;padding:0;margin:0}}`;
 
 // Latin text inside an Arabic page must be isolated, or a trailing full stop jumps to the front.
@@ -584,7 +585,7 @@ export function printHTML(kind, d, opts = {}) {
     const qs = opts.questions || buildQuestions(d, { count: opts.count || 10, difficulty: opts.difficulty || 'all', types: opts.types || QUESTION_TYPES, units: opts.units || 'all' });
     if (!qs.length) return head() + '<p>لا يوجد محتوى كافٍ لبناء هذه الورقة. أضف كلمات وجملًا أولًا.</p>' + foot;
     const body = qs.map((q, i) => {
-      const prompt = q.type === 'listen' || q.type === 'dictation' ? '(يُقرأ للطفل)' : bidi(q.prompt);
+      const prompt = q.type === 'listen' || q.type === 'dictation' ? '(يُقرأ للطفل)' : q.type === 'reorder' ? 'رتّب الكلمات لتكوين جملة' : bidi(q.prompt);
       const options = q.options ? `<div class="opts">${q.options.map(o => `<span>${bidi(o)}</span>`).join('')}</div>` : (q.type === 'reorder' ? `<p class="words"><span>${esc2(shuffle(q.words).join(' / '))}</span></p><p class="answer">..............................................</p>` : '<p class="answer">..............................................</p>');
       return `<div class="q"><span class="num">${i + 1}.</span><span class="body">${prompt}${options}</span></div>`;
     }).join('');

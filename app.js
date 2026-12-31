@@ -3,7 +3,7 @@ import {load,save,storageMode} from './storage.js';
 import {Speaker} from './audio.js';
 import {cloudConfig,saveCloudConfig,validateCloudConfig,voiceNames,voiceLabels,providers,aiModels,speakerLabels,createFamilyToken,cloudHealth,saveLocalAudio,deleteLocalAudio,hasLocalAudio,getLocalAudio,countLocalAudio,ttsBudget,ttsBudgetReset,cloudCacheCount,localAudioBytes,clearCloudCache} from './providers.js';
 const $=s=>document.querySelector(s), app=$('#app'), E=esc;
-const APP_VERSION='0.9.3';
+const APP_VERSION='0.9.4';
 let diagErrors=[], localAudioTarget='', d, page='home', current=null, parentTab='content', parentUnit='', kind='words', editing=null, challenge='', parent=false, game=null, pair=null, order=null, exam=null, examCfg={count:10,difficulty:'all',units:'all',types:QUESTION_TYPES.slice()}, qAnswers={}, toastTimer, recording=null, stream=null, clip=null, recEpoch=0;
 const types={words:'الكلمات',sentences:'الجمل',reading:'القراءة',grammar:'القواعد'};
 const parentTabs=[['content','الدروس'],['dashboard','المتابعة'],['exams','الامتحانات'],['voice','الصوت والعرض'],['diag','التشخيص'],['backup','النسخ الاحتياطي']];

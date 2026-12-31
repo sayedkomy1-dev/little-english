@@ -1,16 +1,19 @@
-# Handover — Little English V0.6.0
+# Handover — Little English V1.0.0
 
 ## Where it stands (31 Dec 2026)
-The voice works. The app speaks through Cloudflare Workers AI (Deepgram Aura) on the Workers Free
-plan, verified on the live site: «Cloudflare AI Voice» on the first play and «Cached Cloud Voice» on
-a replay, with the daily character counter rising only once. Google stays wired as an optional
-provider but is still refused with 403 for this account, so it is not the default.
+V1.0.0 is the acceptance release: the app core is finished and frozen for now. Live at
+https://sayedkomy1-dev.github.io/little-english/, 65 tests pass, and the four acceptance items ran on
+the live site (upgrade from an old backup, offline, privacy, print) with the results written down in
+[TEST-RESULTS.md](TEST-RESULTS.md) and [CURRENT_STATE.md](CURRENT_STATE.md).
 
-Worker v2 also needs an `ai` binding named `AI`; it is deployed with it. Both secrets are unchanged.
+Read [SECURITY.md](SECURITY.md) first: the only thing that leaves the device is a voice request to
+the family's own Worker, and only when a clip has to be generated. `DEPLOYMENT.md` has the deploy and
+rollback steps, `BACKUP-RECOVERY.md` the backup and restore steps.
 
 ## Next release
-V0.6.1 content packs: export a unit with its audio as one ZIP and import it on the phone, merge or
-replace, never touching the child's progress. Then V0.7 adaptive learning (see ROADMAP.md).
+Nothing is queued. The candidate list is in [ROADMAP.md](ROADMAP.md): multiple child profiles, recorded
+phonics audio, pronunciation scoring, sync between devices. Do not touch `app.js` or `main` from a
+reviewer branch; that rule is in [AGENTS.md](AGENTS.md).
 
 ## Previous state (V0.4.0)
 The app is live and works with the device voice. The Google path is fully wired:

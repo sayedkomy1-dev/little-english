@@ -12,6 +12,14 @@
 - More space between the instruction line and the scrambled words on a printed reorder question.
 - Service-worker cache bumped to `little-english-shell-v1.0.0`.
 
+### Verified live (acceptance, 31 Dec 2026)
+- Upgrade: a pre-V0.7 backup restored into the app keeps every item, star and progress record and
+  fills the new settings with defaults.
+- Offline: with the origin unreachable the app still opens from the service-worker cache.
+- Privacy: the only hosts contacted are the Pages origin and the family's own Worker, and only when a
+  clip is generated; a repeat spends no network and no characters.
+- Print: about 4 mm between a reorder instruction and its words (was about 1 mm).
+
 ## V0.9.6 — 2026-12-31
 
 ### Fixed

@@ -1,6 +1,40 @@
-# Test results — V0.9.6 (31 December 2026)
+# Test results — V1.0.0 (31 December 2026)
 
-## Automated (`npm test`, Node 22)
+## Automated (`npm test`, V1.0.0)
+- 65 tests, 65 pass, 0 fail.
+- New: an upgrade test that loads a backup written before V0.7 and proves nothing is lost and the new
+  features work on the migrated data.
+
+## Acceptance, live (commit `6a77cc7`)
+Real Chrome session on https://sayedkomy1-dev.github.io/little-english/, 31 Dec 2026.
+
+**1. Upgrade keeps the child's data.** A pre-V0.7 backup shape was written into the app's own
+IndexedDB store and the page reloaded. After the reload: `stars: 12`, the two items and the unit were
+there, the name «سيد» was kept, and `progress.w0.meaning` still read attempts 4, correct 3, streak 2,
+due 1767225600000. The new settings filled with defaults (`dailyMinutes: 10`, `examDate: ""`,
+`daily: {}`, `errors: []`) and the header showed 12 stars. Nothing was dropped.
+
+**2. Offline.** The service worker cache `little-english-shell-v1.0.0` holds all 13 shell files
+(`./`, `index.html`, `style.css`, `app.js`, `core.js`, `audio.js`, `providers.js`, `gemini.js`,
+`storage.js`, `manifest.webmanifest`, three icons). Test: a fresh Chrome profile loaded the app once,
+then the web server was killed so every request to the origin was refused, and the page was reloaded.
+The service worker served the app from its cache and the full home screen rendered — «أهلًا يا بطل»,
+«ابدأ التعلم», every tile, the star counter, no error page. Saved voice clips live in Cache Storage
+and imported audio in IndexedDB, so they play offline too; only new voice generation needs the
+network, and it falls back to the device voice when it fails. Not covered: a real airplane-mode run on
+the child's phone.
+
+**3. Privacy.** Resource timings for the whole session listed exactly two hosts: the Pages origin and
+`little-english-voice.sayedkomy1.workers.dev` (the family's own Worker). Generating one clip («Cat»)
+added the Worker host and returned a 3,744-byte MP3; repeating the same text made **0 network
+requests** and left the daily counter at 71 of 3,600. No analytics, no webfonts, no third-party
+script, no CDN.
+
+**4. Print.** On a generated worksheet the instruction line ends 236 px and the scrambled words start
+252 px from the top of the sheet: a 15 px (about 4 mm) gap, up from about 1 mm. The words sit on
+their own line, the answer line below them, and the sheet stays full A4 width.
+
+## Earlier rounds (`npm test`, Node 22)
 - 64 tests, 64 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
   validation, and merge rules (add new, skip duplicates, keep progress).

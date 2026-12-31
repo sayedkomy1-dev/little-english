@@ -107,3 +107,10 @@ test('a printed reorder question never shows the sentence it is asking for', () 
 function escLike(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
+
+test('answer boxes are styled on the outer span only, not on the inner LTR wrapper', async () => {
+  const { printHTML } = await import('../core.js');
+  const html = printHTML('exam', initial(), { count: 4 });
+  assert.match(html, /\.opts>span\{border:1px solid #000/);
+  assert.equal(/\.opts span\{/.test(html), false, 'a bare descendant selector would draw a second border');
+});

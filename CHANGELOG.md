@@ -1,5 +1,14 @@
 # Changelog
 
+## V0.9.5 — 2026-12-31
+
+### Fixed
+- Answer boxes on printed pages drew a second border, because the style applied to the inner
+  left-to-right wrapper as well as the box. The rule now targets the outer box only.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.5`.
+
 ## V0.9.4 — 2026-12-31
 
 ### Fixed

@@ -1,37 +1,35 @@
-# Test results
+# Test results — V0.6.0 (31 December 2026)
 
-## Proven by running it (2026-12-14)
+## Automated (`npm test`, Node 22)
+- 38 tests, 38 pass, 0 fail.
+- New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
+  into `audio/mpeg`; a missing `AI` binding answers 503; a spent daily allowance answers 429 with
+  `error: quota`; requests from the V0.5 client (no `provider` field) still route to Gemini;
+  provider config defaults and fallbacks; the daily character budget and its reset.
 
-| Check | Result |
-| --- | --- |
-| `npm test` in the repository | 26 tests, 26 pass, 0 fail |
-| GitHub Actions on 536a0297 | success |
-| GitHub Pages build and deploy on 536a0297 | success |
-| Published app loads at https://sayedkomy1-dev.github.io/little-english/ | yes, real UI returned |
-| Worker without an Origin header | 403 `origin_not_allowed` |
-| Worker with the Pages origin and no token | 401 `unauthorized` |
-| Worker `/health` with the Pages origin and the bearer token | 200 `{"ok":true,"model":"gemini-3.8-flash-tts"}` |
-| Worker `/synthesize` for the word "Cat" | 502 `google_key` |
-| Direct call to `generativelanguage.googleapis.com` with the same key | 403 `PERMISSION_DENIED` / `ACCESS_DENIED` |
-| Deployed Worker source vs repository | deployed build now matches 536a0297, including the PCM->WAV fix |
-| App -> Worker connection test inside the published app (parent panel, فحص الاتصال) | 200, toast "الاتصال ناجح — gemini-3.8-flash-tts" |
-| Pressing the word "Cat" in the published app with the Google engine enabled | cloud attempt made, app fell back to the device voice with "تعذر الصوت السحابي؛ تم استخدام صوت الجهاز مؤقتًا." |
-| Local audio import + playback (V0.4.4), in the published app | parent panel -> «🎧 صوت» on Cat -> file imported -> cache holds 1 item -> pressing Cat shows badge "Local Audio" with no cloud or device fallback. The imported file was a generated 440 Hz test tone, so this proves the path, not the sound of a word. |
-| Batch audio import (V0.4.8), in the published app | Dog.wav -> "تم استيراد 1 من 1 ملفًا" and coverage went 1 -> 2 of 9; Cat.wav again -> "تُرك كما هو (موجود بالفعل): 1"; Zebra.wav -> "لم يطابق أي عنصر (1)". The upload harness prefixes file names with a number, and the matcher handled it. |
-| Coverage line after V0.4.6 | Counts audio that exists in the cache, including audio imported before the index existed (showed 1 of 9 while the old code showed 0). |
-| Grammar section (V0.5.0), in the published app | parent panel -> القواعد -> pasted 3 examples -> "تمت إضافة 3 عنصر" -> القواعد (3) -> the Grammar tile lists them -> opening one shows the English example, the Arabic explanation and the play controls. Reloading the app afterwards opens normally. |
-| Word list from a file (V0.4.9) | imported a 5-line tab-separated .txt into الكلمات: words went 6 -> 9, the two names that already existed were skipped, no error. |
-| Data validator with grammar (V0.5.0) | 28/28 tests pass, including two new ones: a grammar item validates, and tab/bullet/numbered bulk lines parse. |
-| ZIP import (V0.5.1), in the published app | uploaded a 4-file zip with one entry inside a folder (`sub/Elephant.wav`): the app found 4 audio files, matched the 2 whose words existed, left them alone as already present, and listed `Elephant.wav` and `Zebra.wav` as having no matching word. Nothing was dropped silently. |
-| Partial library falls back cleanly | word without local audio (Apple) -> badge "Device Voice"; word with local audio (Cat) -> badge "Local Audio". Same session, same screen. |
-| Published assets after V0.4.2 | sw.js serves little-english-shell-v0.4.2, package.json serves 0.4.2, index.html carries the audio-source badge |
+## Live, on https://sayedkomy1-dev.github.io/little-english/
+Checked in a real Chrome session on 31 Dec 2026, after the Pages build for commit `a9c3cf8`:
+1. The app opens with the new code (the التشخيص tab exists).
+2. لوحة ولي الأمر → الصوت والعرض shows the provider, model and teacher-voice pickers.
+3. Saved with provider = Cloudflare Workers AI, model = Aura 2, voice = Athena.
+4. «تجربة الصوت»: the footer badge read **Cloudflare AI Voice**; the daily counter went from 0 to 61
+   characters (the three phrases of the test).
+5. Pressed «تجربة الصوت» again: badge read **Cached Cloud Voice**, the counter stayed at 61 — the
+   same clips were served from the cache, no new request, no allowance spent.
+6. Opened a word card: audio played; the imported clip for that word won over cloud voice as designed
+   (badge «Local Audio»).
 
-## NOT proven, and therefore not claimed
-- No Google audio file has been produced for this account yet.
-- The app has not yet been played end to end against the Worker in a browser.
-- Cached replay without a second API call has not yet been observed in the network panel.
-- The audio-source badge has not yet been seen lighting up in a real browser: the test browser kept a
-  ten-minute-old copy of app.js from its HTTP cache. The origin serves the new code; the check is pending.
-- No phone or tablet test was run.
+## Worker, live (same commit)
+- `GET /health` with the family token: `ok: true`, `providers: {"workers-ai": true, "gemini": true}`,
+  `default: "workers-ai"`, and both model budgets.
+- `POST /synthesize` with `provider: "workers-ai"`: `200`, `content-type: audio/mpeg`,
+  `x-audio-provider: workers-ai`, valid MP3 (ffprobe: 2.06 s for "Elephant. I have a little cat.").
+- `POST /synthesize` with `provider: "gemini"`: reaches Google and returns the account's 403 through a
+  clear message; the app is unaffected because Gemini is not the default.
+- Wrong token → 401; foreign `Origin` → 403; unknown path → 404.
 
-A green unit-test run is not evidence that the voice works.
+## Not tested here
+- A physical Android/iOS device. The design is unchanged and the previous device checks still apply,
+  but the new voice was verified in a desktop Chrome session only.
+- Audio quality by ear. The owner judges that; the recordings were checked for validity and
+  intelligibility (a speech-to-text pass on the same platform returned the exact words).

@@ -1,7 +1,8 @@
 # Little English — عالم الإنجليزية للأطفال
-## V0.4.0
-النسخة الحالية: V0.4.0 (14 ديسمبر 2026). التطبيق يعمل بصوت الجهاز، ومسار Google الصوتي مبني ومربوط بالكامل
-لكن Google ترفض الطلب حاليًا لحساب المالك (403 ACCESS_DENIED). الحالة الكاملة في
+## V0.6.0
+النسخة الحالية: V0.6.0 (31 ديسمبر 2026). الصوت الآن يعمل فعليًا عبر Cloudflare Workers AI (Deepgram Aura) على الخطة المجانية بلا بطاقة بنكية،
+مع عدّاد حصة يومي وتحويل تلقائي إلى صوت الجهاز عند نفادها. مسار Google مبني ومربوط لكن Google ترفضه
+لحساب المالك (403 ACCESS_DENIED) فيبقى خيارًا غير افتراضي. الحالة الكاملة في
 [KNOWN-ISSUES.md](KNOWN-ISSUES.md)، ونتائج الاختبارات في [TEST-RESULTS.md](TEST-RESULTS.md)،
 ونقطة الاستكمال في [HANDOVER.md](HANDOVER.md)، وسجل الإصدارات في [CHANGELOG.md](CHANGELOG.md).
 بدون خادم دفع أو اشتراك أو بطاقة بنكية.
@@ -45,6 +46,16 @@
 اختبار قبول على جهاز الطفل: إضافة وحدة وكلمات وجملة وقطعة، تغيير اللهجة والسرعة، النطق والتهجئة، قطع التشغيل عند التنقل، تجربة لعبة، إعادة فتح الموقع والتحقق من البيانات، تصدير واستعادة نسخة، ثم تشغيل وضع الطيران وتجربة إعادة الفتح، واختبار النطق والتسجيل حسب الجهاز.
 
 
-## Version 0.3.0 — Google Gemini TTS without Cloud Billing
+## Voice — V0.6.0
 
-The current voice integration uses Gemini 3.8 Flash TTS through a Cloudflare Worker. The Google API key is stored only as a Cloudflare Worker Secret, never in the browser or GitHub. Setup steps are in [cloudflare-worker/README.md](cloudflare-worker/README.md). The older Cloud Run / Chirp deployment is legacy and is not used.
+The default voice is Cloudflare Workers AI (Deepgram Aura) through the Worker `little-english-voice`.
+It runs on the Workers Free plan: no card, no billing. The free allowance is 10,000 Neurons a day,
+which the app spends as characters (Aura 2: about 3,600 a day, Aura: about 7,300) and shows in the
+parent panel. When the allowance is spent the app continues on the device voice silently.
+
+Google Gemini 3.8 Flash TTS stays wired behind the same Worker as an optional provider; the Google key
+is only ever a Worker secret. Setup steps are in [cloudflare-worker/README.md](cloudflare-worker/README.md).
+The older Cloud Run / Chirp deployment is legacy and is not used.
+
+See [ROADMAP.md](ROADMAP.md) for what comes next, [ARCHITECTURE.md](ARCHITECTURE.md) for how it fits
+together, and [AGENTS.md](AGENTS.md) for the rules any future agent must follow.

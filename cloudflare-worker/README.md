@@ -1,6 +1,11 @@
-# Little English — Gemini 3.8 Flash TTS Worker
+# Little English — voice Worker (Workers AI + Gemini)
 
-Cloudflare Worker proxy for Gemini 3.8 Flash TTS. It keeps the Google API key server-side and returns WAV audio to Little English.
+Cloudflare Worker proxy for the app's voice. Two providers behind one family token:
+- **Cloudflare Workers AI (default)** — Deepgram Aura (`@cf/deepgram/aura-2-en`, `@cf/deepgram/aura-1`).
+  Runs on the Workers Free plan: 10,000 Neurons a day, no card, no billing. Returns `audio/mpeg`.
+- **Google Gemini 3.8 Flash TTS (optional)** — keeps the Google key server-side and returns WAV.
+
+The script needs an `ai` binding named `AI` for the Workers AI provider.
 
 ## Cost and privacy
 - Cloudflare Workers Free starts free without a credit card; current Free limit: 100,000 Worker requests/day and 10 ms CPU per request. This is separate from Google's Gemini quota.
@@ -19,6 +24,16 @@ Cloudflare Worker proxy for Gemini 3.8 Flash TTS. It keeps the Google API key se
    - APP_TOKEN — generate this inside Little English (Parent settings → Sound and display → Generate and copy token). Paste the copied 64-character token here.
 6. Save/deploy. Copy the workers.dev URL, for example https://little-english-voice.account.workers.dev.
 
+## Deploy with the API (what was used on 31 Dec 2026)
+```
+PUT /accounts/<account>/workers/scripts/little-english-voice
+  metadata={"main_module":"worker.js","compatibility_date":"2026-12-05",
+            "bindings":[{"type":"ai","name":"AI"}]}
+  worker.js=@index.js;type=application/javascript+module;filename=worker.js
+```
+The multipart part name must match `main_module`. Existing secrets are kept across deploys.
+A brand-new script also needs `POST .../subdomain {"enabled":true}` before workers.dev answers.
+
 ## Connect Little English
 1. Open https://sayedkomy1-dev.github.io/little-english/.
 2. Open parent settings, then الصوت والعرض.
@@ -30,8 +45,9 @@ Cloudflare Worker proxy for Gemini 3.8 Flash TTS. It keeps the Google API key se
 The Google API key is never entered into the website or committed to GitHub. The family token is stored in this browser's local storage and as an encrypted Worker secret. Keep it private. To rotate it, generate a new token in the app and replace APP_TOKEN in Cloudflare.
 
 ## Technical details
-- POST /synthesize; GET /health.
-- Model: gemini-3.8-flash-tts.
+- POST /synthesize with `{text, locale, provider, model, speaker, voice}`; GET /health.
+- `provider` omitted (V0.5 clients) routes to Gemini, so old installs keep their behaviour.
+- Models: `@cf/deepgram/aura-2-en` (default), `@cf/deepgram/aura-1`, `gemini-3.8-flash-tts`.
 - The Worker accepts Gemini's 24 kHz mono 16-bit raw PCM output and complete WAV output, normalizing either to a browser-ready WAV file.
 - Browser audio cache: up to 500 clips, keyed by text, accent, voice, and Worker endpoint. Cached clips can play offline while retained by the browser.
 - Browser playback speed is adjusted after generation.

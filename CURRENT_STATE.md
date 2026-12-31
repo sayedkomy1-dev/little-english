@@ -1,0 +1,15 @@
+# Current state — 31 December 2026
+
+- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `a9c3cf8`).
+- Version V0.6.0. 38 tests pass (`npm test`).
+- **The voice works.** Cloudflare Workers AI (Deepgram Aura) is the default engine on the Workers
+  Free plan. Verified on the live site: first play shows «Cloudflare AI Voice», the same text
+  replays as «Cached Cloud Voice» without spending the allowance again.
+- Google Gemini TTS still answers 403 for this account. It stays wired as a non-default option.
+- Daily free allowance is counted in characters: Aura 2 = 3,600, Aura = 7,300. When it is spent the
+  app continues on the device voice without telling the child anything.
+- Imported audio files still take priority over cloud voice, and the ZIP/loose-file/folder importer
+  from V0.5.1 is unchanged.
+- Diagnostics page added for the parent: version, storage, counts, engine, budget, last errors, and
+  a report export with no secrets.
+- Not built yet: content packs, adaptive learning, labs, exams, printing. See ROADMAP.md.

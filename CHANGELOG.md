@@ -1,5 +1,39 @@
 # Changelog
 
+## V0.6.0 — 2026-12-31
+
+### Added
+- **A working cloud voice without a card.** The app now speaks through Cloudflare Workers AI
+  (Deepgram Aura) on the Workers Free plan: 10,000 Neurons a day, no billing, no credit card.
+  Verified end to end on the live site: the badge reads «Cloudflare AI Voice», and the same clip
+  replays from the cache as «Cached Cloud Voice» without spending the free allowance again.
+- `providers.js` is the Audio Provider Manager the brief asks for: Workers AI, Google Gemini,
+  imported audio files, and the device voice behind one interface. `gemini.js` re-exports it so
+  older imports and tests keep working.
+- Daily character budget: the app counts the characters it sends each day (Aura 2: 3,600,
+  Aura: 7,300), stops before the free allowance runs out, and drops to the device voice with no
+  error shown to the child.
+- Parent panel → الصوت والعرض now offers the provider, the model, and the teacher voice
+  (Athena is the default; Apollo, Asteria, Orpheus and others are one tap away).
+- Parent panel → التشخيص: version, connection, service worker, storage mode and estimate, unit and
+  item counts, imported audio and cached clip counts, the active engine, today's budget, the last
+  errors, and an export of a report that contains no token and no personal data.
+- Audio cache keys now include provider, model, speaker and endpoint, so switching voices never
+  plays the wrong recording.
+
+### Changed
+- The Worker serves both providers behind the same family token. Requests that carry no provider
+  (V0.5 clients) keep going to Gemini, so nothing that worked before changed behaviour.
+- Service-worker cache bumped to `little-english-shell-v0.6.0`.
+
+### Tests
+- 38 tests. New: the Workers AI stream path, the missing-binding and quota answers, provider
+  config defaults and fallbacks, and the daily budget.
+
+### Not done yet
+- Google Gemini TTS still answers 403 for this account; it stays as an option, not the default.
+- Content packs (V0.6 in the roadmap) are next.
+
 ## V0.5.1 — 2026-12-14
 
 ### Added

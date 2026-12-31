@@ -1,6 +1,10 @@
 # Known issues and limits
 
-## 1. Google refuses the TTS request for this account (blocking the Google engine)
+## 0. Google is no longer the engine the app depends on (V0.6.0)
+The app now speaks through Cloudflare Workers AI on the Workers Free plan, so the Google refusal below
+no longer blocks anything. Google remains an optional provider in the parent panel.
+
+## 1. Google refuses the TTS request for this account (blocks only the optional Google engine)
 `POST /synthesize` reaches Google and gets `403 PERMISSION_DENIED`,
 "Permission denied on the service", reason `ACCESS_DENIED` for
 `generativelanguage.googleapis.com`. Reproduced on 2026-12-14 with the existing key and a
@@ -31,8 +35,8 @@ It is bound to its own service account, which was granted `Service Usage Consume
 costs nothing and is unused. Delete it if only one key should remain.
 
 ## 3. Not implemented yet in the app
-- No diagnostics page and no audio library export. (An update notice does exist: the app toasts
-  "يتوفر تحديث…" when a new service worker is installed; an earlier version of this file said otherwise.)
+- No audio library export yet (a ZIP pack export is the next release). The diagnostics page now exists
+  under لوحة ولي الأمر → التشخيص.
 - The family link token is stored per browser; a new device needs it entered once in the
   parent panel.
 
@@ -49,8 +53,8 @@ worker updates.
 V0.4.5+ imports many files at once or a whole folder, matches them by name (extension ignored,
 number prefixes tolerated), skips what is already there, and reports matched / present / unmatched /
 failed. Coverage per unit is shown.
-Still missing: any generation of the audio itself, a per-item "replace this one" review screen, and
-export of the audio library. The files have to be recorded or produced outside the app.
+Still missing: a per-item "replace this one" review screen, and export of the audio library. The app
+does not record audio itself; the parent records it or the app generates it with cloud voice.
 Limits: each audio file up to 8 MB, and the whole archive has to fit in memory, so a very large zip
 (many hundreds of MB) is not streamed yet.
 
@@ -59,6 +63,12 @@ V0.4.9/V0.5.0 give grammar its own section and content type: one entry per rule 
 example plus Arabic explanation, audible and word-tappable, all editable from the parent panel.
 Missing from the brief's Grammar Lab: exercises (choose the right form, correct the mistake, reorder),
 scoring, and a rule-level grouping so several examples sit under one rule title.
+
+## 3e. Free voice allowance is a daily character budget
+Workers AI Free allows 10,000 Neurons a day for the whole account. The app therefore budgets about
+3,600 characters a day on Aura 2 and about 7,300 on Aura. The counter lives in the browser; a second
+device or a cleared browser starts from zero and could exceed the real allowance, in which case the
+Worker answers 429 and the app falls back to the device voice. The diagnostics page shows today's count.
 
 ## 4. Family token is not authentication
 `APP_TOKEN` gates the Worker for one family's use. CORS alone is not authentication and

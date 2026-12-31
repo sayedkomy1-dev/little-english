@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.8.1 — 2026-12-31
+
+### Fixed
+- The القواعد card in المختبرات opened the grammar list instead of the grammar lab, because the old
+  navigation handler matched the word «grammar» first. The lab now has its own action, and the grammar
+  list also offers «رتّب الجملة» so the exercise is reachable from both places. Found by opening the
+  labs on the live site.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.8.1`.
+
 ## V0.8.0 — 2026-12-31
 
 ### Added

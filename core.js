@@ -69,3 +69,75 @@ export async function zipBlob(buffer,entry){
  const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
  return new Blob([await new Response(stream).arrayBuffer()]);
 }
+
+// ---------- content packs (V0.6.1) ----------
+export const PACK_FORMAT='little-english-pack';
+export const PACK_VERSION=1;
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+export function crc32(bytes){let c=0xffffffff;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xff]^(c>>>8);return (c^0xffffffff)>>>0;}
+// Store-only ZIP writer: small, dependency free, and readable by the app's own reader and by
+// any normal unzip tool. Packs are not compressed because the audio is already compressed.
+export function zipWrite(files,now=new Date()){
+ const enc=new TextEncoder(),parts=[],central=[];
+ let offset=0;
+ const time=((now.getHours()<<11)|(now.getMinutes()<<5)|Math.floor(now.getSeconds()/2))&0xffff;
+ const date=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xffff;
+ for(const f of files){
+  const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data;
+  const crc=crc32(data);
+  const local=new Uint8Array(30+name.length),lv=new DataView(local.buffer);
+  lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+  lv.setUint16(10,time,true);lv.setUint16(12,date,true);lv.setUint32(14,crc,true);
+  lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);
+  local.set(name,30);
+  parts.push(local,data);
+  const cen=new Uint8Array(46+name.length),cv=new DataView(cen.buffer);
+  cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+  cv.setUint16(12,time,true);cv.setUint16(14,date,true);cv.setUint32(16,crc,true);
+  cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);
+  cv.setUint32(42,offset,true);cen.set(name,46);
+  central.push(cen);
+  offset+=local.length+data.length;
+ }
+ const cdStart=offset;
+ let cdSize=0;
+ for(const c of central){parts.push(c);cdSize+=c.length;}
+ const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
+ ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);
+ ev.setUint32(12,cdSize,true);ev.setUint32(16,cdStart,true);
+ parts.push(eocd);
+ return new Blob(parts,{type:'application/zip'});
+}
+export function packMeta(data,unitId){
+ const units=unitId?data.units.filter(u=>u.id===unitId):data.units;
+ const ids=new Set(units.map(u=>u.id));
+ const items=data.items.filter(x=>ids.has(x.unit)).map(x=>({id:x.id,unit:x.unit,type:x.type,text:x.text,ar:x.ar,emoji:x.emoji,title:x.title}));
+ return {format:PACK_FORMAT,version:PACK_VERSION,createdAt:new Date().toISOString(),app:'Little English',units,items};
+}
+export function validatePack(raw){
+ if(!raw||raw.format!==PACK_FORMAT)throw Error('الملف ليس حزمة دروس من Little English.');
+ if(raw.version!==PACK_VERSION)throw Error('إصدار الحزمة غير مدعوم.');
+ if(!Array.isArray(raw.units)||!Array.isArray(raw.items)||!raw.units.length)throw Error('الحزمة فارغة أو تالفة.');
+ for(const u of raw.units)if(!safeId(u.id)||!safeStr(u.name,200))throw Error('بيانات وحدة داخل الحزمة غير صالحة.');
+ const ids=new Set(raw.units.map(u=>u.id));
+ for(const x of raw.items)if(!safeId(x.id)||!ids.has(x.unit)||!['words','sentences','reading','grammar'].includes(x.type)||!safeStr(x.text,20000)||!x.text.trim())throw Error('عنصر داخل الحزمة غير صالح.');
+ return raw;
+}
+// Merge a pack into the current data: never deletes, never overwrites progress, skips duplicates.
+export function mergePack(d,pack){
+ const report={unitsAdded:0,unitsExisting:0,itemsAdded:0,itemsSkipped:0};
+ const unitIds=new Set(d.units.map(u=>u.id));
+ for(const u of pack.units){
+  if(unitIds.has(u.id)){report.unitsExisting++;continue;}
+  d.units.push({id:u.id,name:u.name});unitIds.add(u.id);report.unitsAdded++;
+ }
+ const seen=new Set(d.items.map(x=>norm(x.text)+'|'+x.type+'|'+x.unit));
+ const idSet=new Set(d.items.map(x=>x.id));
+ for(const x of pack.items){
+  const key=norm(x.text)+'|'+x.type+'|'+x.unit;
+  if(seen.has(key)||idSet.has(x.id)){report.itemsSkipped++;continue;}
+  d.items.push({id:x.id,unit:x.unit,type:x.type,text:x.text,ar:x.ar??'',emoji:x.emoji??'',title:x.title??''});
+  seen.add(key);idSet.add(x.id);report.itemsAdded++;
+ }
+ return report;
+}

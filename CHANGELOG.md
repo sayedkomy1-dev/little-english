@@ -1,5 +1,22 @@
 # Changelog
 
+## V0.6.1 — 2026-12-31
+
+### Added
+- **Content packs.** لوحة ولي الأمر → النسخ الاحتياطي can now export one unit or every lesson as a
+  single ZIP: units, words, meanings, emoji, reading texts, grammar entries and the imported audio
+  files, with a `pack.json` index. Import merges a pack from another device: it adds what is missing,
+  skips duplicates by text and type, and never deletes content or resets the child's progress.
+- A dependency-free ZIP writer in `core.js` (store-only, CRC32), matching the reader added in V0.5.1.
+- The pack holds no tokens, keys or personal data.
+
+### Tests
+- 43 tests. New: CRC32 check value, a written ZIP read back through the app's own reader, pack
+  validation, and merge rules (add new, skip duplicates, keep progress).
+
+### Notes
+- Cloud-generated clips are not packed; they regenerate on the other device and are cached there.
+
 ## V0.6.0 — 2026-12-31
 
 ### Added

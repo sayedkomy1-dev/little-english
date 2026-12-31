@@ -1,7 +1,7 @@
-# Test results — V0.9.1 (31 December 2026)
+# Test results — V0.9.3 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
-- 61 tests, 61 pass, 0 fail.
+- 62 tests, 62 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
   validation, and merge rules (add new, skip duplicates, keep progress).
 - New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
@@ -89,9 +89,16 @@ Checked in a real Chrome session on the live site:
 4. «طباعة نموذج الإجابة» produced an A4 page in a hidden frame: the questions with boxed options and
    blanks, then «نموذج الإجابة» on a new page. The screenshot of that page is in the report to main.
 
-Found and fixed while looking at the printed page: English sentences inside the Arabic layout lost
-their full stop to the start of the line. Latin text is now isolated as LTR (V0.9.1, covered by a
-test). The fix was not re-screenshotted after the deploy because of the ten-minute cache.
+Found and fixed while looking at the printed page (three rounds, each re-checked on screen):
+- V0.9.1: English sentences inside the Arabic layout lost their full stop to the start of the line.
+  Latin text is now isolated as LTR.
+- V0.9.2: the number sat away from its question, the scrambled words of «رتّب الجملة» landed at the far
+  edge of the sheet, and the number could print after the text («Cat .1»). Each question is now one
+  flex row: a fixed 8mm number column and a single text block, on a real 210mm A4 sheet with equal
+  margins (measured in the browser: sheet 794px wide, centred, 14mm padding).
+- V0.9.3: the answer boxes now spread across the full sheet width instead of bunching at the right.
+Full-page screenshots of the exam (with its answer key), the vocabulary notebook and the flashcards
+were sent to main after each round.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

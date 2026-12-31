@@ -1,4 +1,4 @@
-# Test results — V0.9.5 (31 December 2026)
+# Test results — V0.9.6 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
 - 64 tests, 64 pass, 0 fail.
@@ -102,6 +102,9 @@ Found and fixed while looking at the printed page (three rounds, each re-checked
   sentence lives in the answer key on its own page. The sheet was also invisible on screen (white on
   white), so it now sits on a light grey page with a thin border, and the equal margins are visible.
 - V0.9.5: answer boxes drew two borders because the style hit the inner LTR wrapper too.
+- V0.9.6: spreading the boxes across the sheet pushed a question's answers to the far side of the page.
+  They now stay together under the question with a fixed 9mm gap and wrap when needed; the sheet stays
+  full A4 width.
 
 Measured on the live page after the fixes: sheet 794 CSS px (210 mm), padding 52.9 px per side (14 mm),
 content 688 px = sheet minus both margins, centred. Full-page screenshots of the exam (with its answer

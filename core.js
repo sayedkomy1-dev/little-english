@@ -1,6 +1,6 @@
 export const VERSION=1;
 export const uid=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-export const defaults={name:'',locale:'en-US',voice:'',rate:.85,repeats:1,pause:2,meaning:true,pictures:true,pin:'',unit:'all',dailyMinutes:10,examDate:'',examUnits:'all'};
+export const defaults={name:'',locale:'en-US',voice:'',rate:.85,repeats:1,pause:2,meaning:true,pictures:true,pin:'',unit:'all',dailyMinutes:10,examDate:'',examUnits:'all',maxListens:2,readingSize:2};
 const starter=[['Cat','قطة','🐱'],['Dog','كلب','🐶'],['Apple','تفاحة','🍎'],['Book','كتاب','📚'],['Bird','طائر','🐦'],['School','مدرسة','🏫']];
 export const dictionary=Object.fromEntries([...starter,['Car','سيارة','🚗'],['Lion','أسد','🦁'],['Fish','سمكة','🐟'],['Flower','زهرة','🌸'],['Elephant','فيل','🐘'],['Sun','شمس','☀️'],['Moon','قمر','🌙'],['Tree','شجرة','🌳'],['Ball','كرة','⚽'],['Banana','موزة','🍌'],['Milk','حليب','🥛'],['Water','ماء','💧'],['House','منزل','🏠'],['Pen','قلم','🖊️'],['Red','أحمر','🔴'],['Blue','أزرق','🔵'],['Green','أخضر','🟢'],['Rabbit','أرنب','🐰'],['Duck','بطة','🦆'],['Butterfly','فراشة','🦋'],['Orange','برتقالة','🍊'],['Happy','سعيد','😊'],['Run','يجري','🏃'],['Jump','يقفز',''],['Chair','كرسي','🪑'],['Table','طاولة',''],['Pencil','قلم رصاص','✏️'],['Bag','حقيبة','🎒'],['Egg','بيضة','🥚'],['Cow','بقرة','🐄'],['Horse','حصان','🐴'],['Mother','أم',''],['Father','أب','']].map(([w,a,e])=>[w.toLowerCase(),[a,e]]));
 export function initial(){return {version:VERSION,settings:{...defaults},units:[{id:'demo',name:'Unit 1 — درس تجريبي'}],items:[...starter.map(([text,ar,emoji],i)=>({id:'w'+i,unit:'demo',type:'words',text,ar,emoji,title:''})),{id:'s1',unit:'demo',type:'sentences',text:'I love my cat.',ar:'أنا أحب قطتي.',emoji:'',title:''},{id:'s2',unit:'demo',type:'sentences',text:'This is my book.',ar:'هذا كتابي.',emoji:'',title:''},{id:'r1',unit:'demo',type:'reading',title:'My little cat',text:'I have a little cat.\nMy cat likes milk.\nI love my cat.',ar:'عندي قطة صغيرة. قطتي تحب الحليب. أنا أحب قطتي.',emoji:''}],progress:{},stars:0};}
@@ -60,7 +60,24 @@ export function validate(d){
    errors.push({itemId:e.itemId,skill:e.skill,at:Math.max(0,Number.isFinite(e.at)?e.at:0),given:safeStr(e.given,200)?e.given:'',expected:safeStr(e.expected,200)?e.expected:''});
   }
  }
- return {version:VERSION,settings:s,units:d.units,items:d.items,progress,stars:Number.isFinite(d.stars)?Math.max(0,Math.floor(d.stars)):0,daily,errors};
+ if(d.settings.maxListens>=1&&d.settings.maxListens<=3)s.maxListens=Math.round(d.settings.maxListens);
+ if(d.settings.readingSize>=1&&d.settings.readingSize<=3)s.readingSize=Math.round(d.settings.readingSize);
+ const items=d.items.map(x=>{
+  const out={...x};
+  if(Array.isArray(x.qs)){
+   const qs=[];
+   for(const q of x.qs.slice(0,20)){
+    if(!q||!safeStr(q.q,300)||!String(q.q).trim()||!Array.isArray(q.options))continue;
+    const options=q.options.filter(o=>safeStr(o,200)&&String(o).trim()).map(o=>String(o).trim()).slice(0,4);
+    if(options.length<2)continue;
+    const a=Number.isInteger(q.a)?q.a:0;
+    qs.push({q:q.q.trim(),options,a:Math.max(0,Math.min(options.length-1,a))});
+   }
+   out.qs=qs;
+  }else delete out.qs;
+  return out;
+ });
+ return {version:VERSION,settings:s,units:d.units,items,progress,stars:Number.isFinite(d.stars)?Math.max(0,Math.floor(d.stars)):0,daily,errors};
 }
 export const SKILLS=['meaning','listening','spelling','writing'];
 export const DAILY_MINUTES=[5,10,15,20,30];
@@ -330,4 +347,85 @@ export function examPlan(d, now = Date.now()) {
   const perDay = days > 0 ? Math.ceil(remaining / days) : remaining;
   const todayItems = items.filter(x => itemMastery(d, x.id, now) !== 'mastered').slice(0, Math.max(1, perDay)).map(x => x.text);
   return { date, days, total: items.length, mastered, remaining, perDay, todayItems };
+}
+
+// ---------- labs (V0.8) ----------
+// Reference material for the phonics lab. The app never synthesises phonemes: it shows the sound
+// in slashes and plays a real example word, because a speech engine reading "/ʃ/" is not a lesson.
+export const phonics = {
+  shortVowels: [
+    { label: 'a', ipa: '/æ/', word: 'cat' }, { label: 'e', ipa: '/e/', word: 'bed' },
+    { label: 'i', ipa: '/ɪ/', word: 'sit' }, { label: 'o', ipa: '/ɒ/', word: 'hot' },
+    { label: 'u', ipa: '/ʌ/', word: 'cup' },
+  ],
+  longVowels: [
+    { label: 'a_e', ipa: '/eɪ/', word: 'cake' }, { label: 'e_e', ipa: '/iː/', word: 'these' },
+    { label: 'i_e', ipa: '/aɪ/', word: 'bike' }, { label: 'o_e', ipa: '/əʊ/', word: 'home' },
+    { label: 'u_e', ipa: '/juː/', word: 'cube' },
+  ],
+  digraphs: [
+    { label: 'sh', ipa: '/ʃ/', word: 'ship' }, { label: 'ch', ipa: '/tʃ/', word: 'chair' },
+    { label: 'th', ipa: '/θ/', word: 'think' }, { label: 'th', ipa: '/ð/', word: 'this' },
+    { label: 'ph', ipa: '/f/', word: 'phone' }, { label: 'wh', ipa: '/w/', word: 'when' },
+    { label: 'ck', ipa: '/k/', word: 'duck' }, { label: 'ng', ipa: '/ŋ/', word: 'ring' },
+  ],
+  blends: [
+    { label: 'bl', ipa: '', word: 'black' }, { label: 'br', ipa: '', word: 'bread' },
+    { label: 'cl', ipa: '', word: 'clock' }, { label: 'cr', ipa: '', word: 'cry' },
+    { label: 'dr', ipa: '', word: 'drum' }, { label: 'fl', ipa: '', word: 'flag' },
+    { label: 'fr', ipa: '', word: 'frog' }, { label: 'gl', ipa: '', word: 'glass' },
+    { label: 'gr', ipa: '', word: 'green' }, { label: 'pl', ipa: '', word: 'plane' },
+    { label: 'sk', ipa: '', word: 'skip' }, { label: 'sl', ipa: '', word: 'sleep' },
+    { label: 'sm', ipa: '', word: 'smile' }, { label: 'sn', ipa: '', word: 'snake' },
+    { label: 'sp', ipa: '', word: 'spoon' }, { label: 'st', ipa: '', word: 'star' },
+    { label: 'sw', ipa: '', word: 'swim' }, { label: 'tr', ipa: '', word: 'tree' },
+  ],
+  silent: [
+    { label: 'kn', ipa: '/n/', word: 'knee', silent: 'k' }, { label: 'wr', ipa: '/r/', word: 'write', silent: 'w' },
+    { label: 'mb', ipa: '/m/', word: 'lamb', silent: 'b' }, { label: 'gh', ipa: '', word: 'night', silent: 'gh' },
+    { label: 'gn', ipa: '/n/', word: 'sign', silent: 'g' }, { label: 'lf', ipa: '/f/', word: 'half', silent: 'l' },
+  ],
+  magicE: [
+    { label: 'cap → cape', word: 'cape' }, { label: 'kit → kite', word: 'kite' },
+    { label: 'hop → hope', word: 'hope' }, { label: 'cub → cube', word: 'cube' },
+    { label: 'mad → made', word: 'made' },
+  ],
+  families: [
+    { label: '-at', words: ['cat', 'bat', 'hat', 'mat'] }, { label: '-an', words: ['can', 'fan', 'man', 'pan'] },
+    { label: '-ig', words: ['big', 'dig', 'pig', 'wig'] }, { label: '-op', words: ['hop', 'mop', 'top', 'stop'] },
+    { label: '-ug', words: ['bug', 'hug', 'mug', 'rug'] }, { label: '-ed', words: ['bed', 'red', 'led', 'fed'] },
+  ],
+  syllables: [
+    { word: 'cat', parts: ['cat'] }, { word: 'table', parts: ['ta', 'ble'] },
+    { word: 'elephant', parts: ['el', 'e', 'phant'] }, { word: 'computer', parts: ['com', 'pu', 'ter'] },
+    { word: 'butterfly', parts: ['but', 'ter', 'fly'] },
+  ],
+  rhymes: [['cat', 'hat'], ['dog', 'log'], ['sun', 'fun'], ['cake', 'lake'], ['tree', 'three'], ['star', 'car'], ['ball', 'wall'], ['night', 'light']],
+};
+// Pairs that differ by one sound: the listening lab asks the child to hear the difference.
+export const minimalPairs = [
+  ['ship', 'sheep'], ['bit', 'beat'], ['cat', 'cut'], ['pen', 'pan'], ['sit', 'seat'],
+  ['full', 'fool'], ['live', 'leave'], ['bat', 'bet'], ['hot', 'hat'], ['walk', 'work'],
+  ['thin', 'sin'], ['chip', 'ship'], ['mat', 'met'], ['cap', 'cup'], ['sock', 'suck'],
+];
+export function shufflePairs(rng = Math.random) { return shuffle(minimalPairs, rng); }
+export function qsToText(qs) {
+  return (qs || []).map(q => [q.q, ...q.options.map((o, i) => (i === q.a ? '*' : '') + o)].join(' | ')).join('\n');
+}
+export function textToQs(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const cells = line.split('|').map(c => c.trim()).filter(Boolean);
+    if (cells.length < 3) continue;
+    const q = cells[0], options = cells.slice(1, 5);
+    let a = options.findIndex(o => o.startsWith('*'));
+    const clean = options.map(o => o.replace(/^\*\s*/, ''));
+    if (a < 0) a = 0;
+    out.push({ q, options: clean, a });
+  }
+  return out;
+}
+export function readingQuestions(item) {
+  if (!item || !Array.isArray(item.qs)) return [];
+  return item.qs.filter(q => q && safeStr(q.q, 300) && String(q.q).trim() && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.a) && q.a >= 0 && q.a < q.options.length);
 }

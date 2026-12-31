@@ -1,5 +1,31 @@
 # Changelog
 
+## V0.8.0 — 2026-12-31
+
+### Added
+- **مختبرات (Labs)** — a new tile on the home screen that opens four short labs.
+- **مختبر الصوتيات**: short and long vowels, digraphs, blends, silent letters, Magic E, word
+  families, syllables and rhymes, each with a real example word you can hear. The app never
+  synthesises a phoneme: it plays the example word and shows the sound in slashes, because a speech
+  engine reading "/ʃ/" teaches nothing.
+- **مختبر الاستماع**: «فرّق بين الصوتين» with fifteen minimal pairs and a parent-set limit on how many
+  times the word can be heard before answering, plus «اسمع واختر الصورة» and «اسمع واكتب» built from
+  the child's own words.
+- **مختبر القراءة**: font size control, show/hide translation, and comprehension questions on a
+  reading piece. Questions are added by the parent in one line each: `question | option | option |
+  *correct`.
+- **مختبر القواعد**: reorder-the-sentence exercises built from the grammar and sentence content,
+  scored and recorded under the writing skill.
+- Reading questions and the new settings (listening replays, reading size) are validated: malformed
+  questions are dropped, options are capped at four, and a wrong answer index is corrected.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.8.0`.
+
+### Tests
+- 54 tests. New: the phonics reference data, minimal pairs, question filtering, the parent editor
+  format round-trip, and validation of the new fields.
+
 ## V0.7.1 — 2026-12-31
 
 ### Fixed

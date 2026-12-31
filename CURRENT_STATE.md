@@ -1,7 +1,7 @@
 # Current state — 31 December 2026
 
 - Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `3433d83`).
-- Version V0.7.1. 49 tests pass (`npm test`).
+- Version V0.8.0. 54 tests pass (`npm test`).
 - Content packs: export a unit or everything as a ZIP with its audio; import merges without touching progress.
 - **The voice works.** Cloudflare Workers AI (Deepgram Aura) is the default engine on the Workers
   Free plan. Verified on the live site: first play shows «Cloudflare AI Voice», the same text
@@ -15,4 +15,7 @@
   a report export with no secrets.
 - Learning engine (V0.7): رحلة اليوم sized by the parent, per-skill mastery, an error bank with
   training, a parent dashboard of real numbers, and an exam plan driven by an exam date.
-- Not built yet: labs (V0.8), question bank/exams/printing (V0.9). See ROADMAP.md.
+- Labs (V0.8): phonics reference with real example words, listening lab with minimal pairs and a
+  replay limit, reading lab with font size, translation toggle and comprehension questions, and
+  grammar reorder exercises.
+- Not built yet: question bank, exam generator and printing (V0.9). See ROADMAP.md.

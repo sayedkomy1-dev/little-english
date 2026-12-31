@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initial, buildQuestions, scoreExam, printHTML, QUESTION_TYPES, recordAnswer, itemMastery } from '../core.js';
+
+test('a generated exam respects the count, the allowed types and answers its own questions', () => {
+  const d = initial();
+  const qs = buildQuestions(d, { count: 12 });
+  assert.equal(qs.length, 12);
+  for (const q of qs) {
+    assert.ok(QUESTION_TYPES.includes(q.type));
+    assert.ok(typeof q.answer === 'string' && q.answer.length);
+    assert.ok(d.items.some(x => x.id === q.itemId), 'every question points at real content');
+    if (q.options) assert.ok(q.options.some(o => o === q.answer), 'the answer is one of the options');
+  }
+  assert.equal(new Set(qs.map(q => q.key)).size, qs.length, 'no duplicated question');
+  assert.ok(new Set(qs.map(q => q.type)).size >= 4, 'types are mixed');
+});
+
+test('only the requested types are used, and a short request still works', () => {
+  const d = initial();
+  const qs = buildQuestions(d, { count: 5, types: ['reorder'] });
+  assert.ok(qs.length >= 1);
+  assert.ok(qs.every(q => q.type === 'reorder'));
+  const none = buildQuestions(d, { count: 5, types: ['comprehension'] });
+  assert.equal(none.length, 0, 'no questions when the content cannot support the type');
+});
+
+test('easy difficulty prefers words the child has not met yet', () => {
+  const d = initial();
+  const words = d.items.filter(x => x.type === 'words');
+  for (let i = 0; i < 3; i++) recordAnswer(d, { itemId: words[0].id, skill: 'meaning', ok: true });
+  assert.equal(itemMastery(d, words[0].id), 'learning');
+  const qs = buildQuestions(d, { count: 3, difficulty: 'easy', types: ['meaning'] });
+  assert.ok(qs.length >= 1);
+  assert.notEqual(qs[0].itemId, words[0].id, 'the practised word is not the first easy question');
+});
+
+test('scoring counts right, wrong and unanswered answers', () => {
+  const qs = [
+    { type: 'meaning', itemId: 'a', prompt: 'Cat', options: ['قطة', 'كلب'], answer: 'قطة' },
+    { type: 'dictation', itemId: 'b', prompt: '', answer: 'Dog' },
+    { type: 'reorder', itemId: 'c', prompt: 'x', answer: 'I love my cat' },
+  ];
+  const r = scoreExam(qs, ['قطة', 'dog', undefined]);
+  assert.equal(r.correct, 2, 'case and spacing are ignored, an unanswered question is wrong');
+  assert.equal(r.total, 3);
+  assert.equal(r.percent, 67);
+  assert.equal(r.detail[2].ok, false);
+});
+
+test('printable pages carry the content, an answer key, and no secrets', () => {
+  const d = initial();
+  d.items[0].text = 'Cat<script>alert(1)</script>';
+  for (const kind of ['exam', 'worksheet', 'notebook', 'flashcards', 'report']) {
+    const html = printHTML(kind, d, { count: 6 });
+    assert.match(html, /<!doctype html>/i);
+    assert.match(html, /@page\{size:A4/);
+    assert.equal(html.includes('APP_TOKEN'), false);
+    assert.equal(html.includes('<script>alert(1)</script>'), false, kind + ' escapes content');
+  }
+  const exam = printHTML('exam', d, { count: 6 });
+  assert.match(exam, /نموذج الإجابة/);
+  const notebook = printHTML('notebook', d, {});
+  assert.match(notebook, /<table/);
+  assert.match(printHTML('flashcards', d, {}), /class="card"/);
+  assert.match(printHTML('report', d, {}), /دقة الأسبوع/);
+});
+
+test('a printable exam with no content says so instead of printing an empty sheet', () => {
+  const d = initial();
+  d.items = [];
+  const html = printHTML('exam', d, { count: 5 });
+  assert.match(html, /لا يوجد محتوى/);
+});

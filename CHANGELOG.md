@@ -1,5 +1,29 @@
 # Changelog
 
+## V0.9.0 — 2026-12-31
+
+### Added
+- **بنك الأسئلة**: eight question types built only from the family's own content — choose the meaning,
+  choose the English word, true/false, fill in the blank, reorder the sentence, listen and choose,
+  listen and write, and comprehension questions from a reading piece. A type that the content cannot
+  support is skipped instead of faked.
+- **مولّد الامتحانات** (parent panel → الامتحانات): choose the number of questions, the difficulty
+  (new and learning / review and mistakes / everything), the units and the question types, then run
+  the exam. Questions are mixed across types, and every answer updates the learning record.
+- **Exam results**: score, percentage, and a list of the mistakes with the right answer and the
+  explanation.
+- **الطباعة**: A4 black-and-white pages with correct RTL and LTR — an exam with its answer key, a
+  worksheet, a vocabulary notebook with writing lines, cut-out flashcards, and a child report with
+  real numbers. Printing runs from the app through a hidden frame; nothing is uploaded anywhere.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.0`.
+
+### Tests
+- 60 tests. New: question generation (count, types, answers among options, no duplicates, mixed
+  types), difficulty ordering, scoring (right, wrong, unanswered), and the printable pages including
+  HTML escaping and the absence of any secret.
+
 ## V0.8.1 — 2026-12-31
 
 ### Fixed

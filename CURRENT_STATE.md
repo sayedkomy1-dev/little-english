@@ -18,4 +18,7 @@
 - Labs (V0.8): phonics reference with real example words, listening lab with minimal pairs and a
   replay limit, reading lab with font size, translation toggle and comprehension questions, and
   grammar reorder exercises.
-- Not built yet: question bank, exam generator and printing (V0.9). See ROADMAP.md.
+- Exams and printing (V0.9): a question bank of eight types built from the family's content, an exam
+  generator with difficulty/units/type options, scored results with explanations, and printable A4
+  pages (exam with answer key, worksheet, vocabulary notebook, flashcards, child report).
+- Not built yet: V1.0 hardening and the full acceptance pass. See ROADMAP.md.

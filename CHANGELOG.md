@@ -1,5 +1,15 @@
 # Changelog
 
+## V0.9.1 — 2026-12-31
+
+### Fixed
+- On the printed pages an English sentence inside the Arabic layout lost its full stop to the front
+  of the line («.I ____ my cat»). Latin text is now wrapped in an isolated LTR span, checked by looking
+  at the printed exam in a browser.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.1`.
+
 ## V0.9.0 — 2026-12-31
 
 ### Added

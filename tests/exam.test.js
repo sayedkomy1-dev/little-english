@@ -72,3 +72,12 @@ test('a printable exam with no content says so instead of printing an empty shee
   const html = printHTML('exam', d, { count: 5 });
   assert.match(html, /لا يوجد محتوى/);
 });
+
+test('latin text inside the arabic page is isolated so a full stop stays at the end', async () => {
+  const { bidi } = await import('../core.js');
+  assert.equal(bidi('I ____ my cat.'), '<span dir="ltr" style="display:inline-block">I ____ my cat.</span>');
+  assert.equal(bidi('قطة'), 'قطة');
+  assert.equal(bidi('Cat = قطة').includes('dir="ltr"'), false, 'mixed text stays in the page direction');
+  const d = initial();
+  assert.ok(printHTML('exam', d, { count: 8 }).includes('dir="ltr"'));
+});

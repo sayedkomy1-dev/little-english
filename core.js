@@ -562,6 +562,12 @@ th,td{border:1px solid #000;padding:1.5mm 2mm;text-align:right}
 .answer{font-size:11pt}
 .note{font-size:9pt;color:#333;margin-top:6mm}`;
 
+// Latin text inside an Arabic page must be isolated, or a trailing full stop jumps to the front.
+export function bidi(text) {
+  const t = String(text ?? '');
+  if (/[\u0600-\u06FF]/.test(t) || !/[A-Za-z]/.test(t)) return esc(t);
+  return '<span dir="ltr" style="display:inline-block">' + esc(t) + '</span>';
+}
 export function printHTML(kind, d, opts = {}) {
   const title = { exam: 'امتحان', worksheet: 'ورقة عمل', notebook: 'كراسة كلمات', flashcards: 'كروت كلمات', report: 'تقرير الطفل' }[kind] || 'ورقة';
   const name = d.settings?.name || '';
@@ -573,11 +579,11 @@ export function printHTML(kind, d, opts = {}) {
     const qs = opts.questions || buildQuestions(d, { count: opts.count || 10, difficulty: opts.difficulty || 'all', types: opts.types || QUESTION_TYPES, units: opts.units || 'all' });
     if (!qs.length) return head() + '<p>لا يوجد محتوى كافٍ لبناء هذه الورقة. أضف كلمات وجملًا أولًا.</p>' + foot;
     const body = qs.map((q, i) => {
-      const prompt = q.type === 'listen' || q.type === 'dictation' ? '(يُقرأ للطفل)' : esc2(q.prompt);
-      const options = q.options ? `<div class="opts">${q.options.map(o => `<span>${esc2(o)}</span>`).join('')}</div>` : (q.type === 'reorder' ? `<p class="ltr">${esc2(shuffle(q.words).join(' / '))}</p><p class="answer">..............................................</p>` : '<p class="answer">..............................................</p>');
+      const prompt = q.type === 'listen' || q.type === 'dictation' ? '(يُقرأ للطفل)' : bidi(q.prompt);
+      const options = q.options ? `<div class="opts">${q.options.map(o => `<span>${bidi(o)}</span>`).join('')}</div>` : (q.type === 'reorder' ? `<p class="ltr">${bidi(shuffle(q.words).join(' / '))}</p><p class="answer">..............................................</p>` : '<p class="answer">..............................................</p>');
       return `<div class="q"><b>${i + 1}.</b> ${prompt}${options}</div>`;
     }).join('');
-    const key = qs.map((q, i) => `<div class="q"><b>${i + 1}.</b> ${esc2(q.answer)}${q.explain && q.explain !== q.answer ? ` <span class="answer">— ${esc2(q.explain)}</span>` : ''}</div>`).join('');
+    const key = qs.map((q, i) => `<div class="q"><b>${i + 1}.</b> ${bidi(q.answer)}${q.explain && q.explain !== q.answer ? ` <span class="answer">— ${bidi(q.explain)}</span>` : ''}</div>`).join('');
     return head() + `<h2>الأسئلة</h2>${body}<div class="key"><h2>نموذج الإجابة</h2>${key}</div>` + foot;
   }
   if (kind === 'notebook') {

@@ -1,7 +1,9 @@
-# Test results — V0.6.0 (31 December 2026)
+# Test results — V0.6.1 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
-- 38 tests, 38 pass, 0 fail.
+- 43 tests, 43 pass, 0 fail.
+- V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
+  validation, and merge rules (add new, skip duplicates, keep progress).
 - New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
   into `audio/mpeg`; a missing `AI` binding answers 503; a spent daily allowance answers 429 with
   `error: quota`; requests from the V0.5 client (no `provider` field) still route to Gemini;
@@ -27,6 +29,21 @@ Checked in a real Chrome session on 31 Dec 2026, after the Pages build for commi
 - `POST /synthesize` with `provider: "gemini"`: reaches Google and returns the account's 403 through a
   clear message; the app is unaffected because Gemini is not the default.
 - Wrong token → 401; foreign `Origin` → 403; unknown path → 404.
+
+## Content packs, live (commit `b45e9be`)
+- Opened the parent panel on the live site, النسخ الاحتياطي tab: the pack panel renders with the unit
+  picker and both buttons.
+- Pressed تصدير حزمة: the app reported «تم تصدير 12 عنصر و0 ملف صوتي» — the ZIP was built in the
+  browser with no error. (Zero audio files because this test browser's audio cache had just been
+  cleared; the pack code path for audio is covered by the unit tests and is the same writer.)
+- Import was not exercised in the browser (it needs a pack file chosen from disk); the merge rules
+  and the reader are covered by tests.
+
+## A note on the ten-minute cache
+After a deploy, the browser can keep serving the previous `app.js` for up to ten minutes
+(GitHub Pages sends a ten-minute HTTP cache) even though the service worker is network-first. That
+is what happened during this test round; a hard refresh or waiting out the window shows the new
+build. Documented in KNOWN-ISSUES 3b.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

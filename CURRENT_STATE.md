@@ -1,7 +1,8 @@
 # Current state — 31 December 2026
 
-- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `a9c3cf8`).
-- Version V0.6.0. 38 tests pass (`npm test`).
+- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `b45e9be`).
+- Version V0.6.1. 43 tests pass (`npm test`).
+- Content packs: export a unit or everything as a ZIP with its audio; import merges without touching progress.
 - **The voice works.** Cloudflare Workers AI (Deepgram Aura) is the default engine on the Workers
   Free plan. Verified on the live site: first play shows «Cloudflare AI Voice», the same text
   replays as «Cached Cloud Voice» without spending the allowance again.
@@ -12,4 +13,4 @@
   from V0.5.1 is unchanged.
 - Diagnostics page added for the parent: version, storage, counts, engine, budget, last errors, and
   a report export with no secrets.
-- Not built yet: content packs, adaptive learning, labs, exams, printing. See ROADMAP.md.
+- Not built yet: adaptive learning, labs, exams, printing. See ROADMAP.md.

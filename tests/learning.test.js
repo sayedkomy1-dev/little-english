@@ -97,3 +97,38 @@ test('the new fields survive validation and bad values are cleaned', () => {
   assert.equal(fixed.errors.length, 0);
   assert.equal(masteryCounts(fixed).new, words(fixed).length - 1, 'the answered word is no longer new');
 });
+
+test('a V0.5-era backup upgrades without losing anything', async () => {
+  const { validate } = await import('../core.js');
+  // Exactly the shape the app wrote before V0.7: no daily log, no error bank, no new settings,
+  // and progress entries with only attempts/correct/streak/due.
+  const old = {
+    version: 1,
+    settings: { name: 'سيد', locale: 'en-US', voice: '', rate: 0.85, repeats: 1, pause: 2, meaning: true, pictures: true, pin: '', unit: 'all' },
+    units: [{ id: 'demo', name: 'Unit 1 — درس تجريبي' }],
+    items: [
+      { id: 'w0', unit: 'demo', type: 'words', text: 'Cat', ar: 'قطة', emoji: '🐱', title: '' },
+      { id: 'r1', unit: 'demo', type: 'reading', title: 'My cat', text: 'I have a cat.', ar: 'عندي قطة', emoji: '' },
+    ],
+    progress: { w0: { meaning: { attempts: 4, correct: 3, streak: 2, due: 1767225600000 } } },
+    stars: 12,
+  };
+  const clean = validate(old);
+  assert.equal(clean.items.length, 2);
+  assert.equal(clean.items[0].text, 'Cat');
+  assert.equal(clean.items[0].ar, 'قطة');
+  assert.equal(clean.progress.w0.meaning.attempts, 4);
+  assert.equal(clean.progress.w0.meaning.correct, 3);
+  assert.equal(clean.progress.w0.meaning.due, 1767225600000);
+  assert.equal(clean.stars, 12);
+  assert.equal(clean.settings.dailyMinutes, 10, 'new settings get their defaults');
+  assert.equal(clean.settings.examDate, '');
+  assert.deepEqual(clean.daily, {});
+  assert.deepEqual(clean.errors, []);
+  // and the new features work on the migrated data
+  const { dashboardStats, dailyPlan, examPlan } = await import('../core.js');
+  assert.equal(dashboardStats(clean).counts.new, 0, 'the word already has progress, so it is not new');
+  assert.equal(dashboardStats(clean).counts.review, 1, 'its review date is in the past, so it is due');
+  assert.ok(dailyPlan(clean, 10).steps.length >= 1);
+  assert.equal(examPlan(clean), null);
+});

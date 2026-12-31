@@ -552,7 +552,7 @@ h2{font-size:14pt;margin:6mm 0 2mm}
 .q .body{flex:1 1 auto;min-width:0}
 .opts{display:flex;gap:9mm;flex-wrap:wrap;margin-top:1.5mm;justify-content:flex-start}
 .opts>span{border:1px solid #000;border-radius:3mm;padding:1mm 3mm;min-width:20mm;text-align:center}
-.words{text-align:right;margin:1mm 0}
+.words{text-align:right;margin:3.5mm 0 1mm}
 .words span{direction:ltr;display:inline-block}
 table{width:100%;border-collapse:collapse;font-size:11pt}
 th,td{border:1px solid #000;padding:1.5mm 2mm;text-align:right}

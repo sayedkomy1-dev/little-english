@@ -1,5 +1,17 @@
 # Changelog
 
+## V1.0.0 — 2026-12-31
+
+### Added
+- `SECURITY.md`, `DEPLOYMENT.md` and `BACKUP-RECOVERY.md`: what leaves the device, how to deploy and
+  roll back, and how to back up and restore.
+- An upgrade test that loads a backup written before V0.7 (no daily log, no error bank, no new
+  settings) and proves nothing is lost and the new features work on it.
+
+### Changed
+- More space between the instruction line and the scrambled words on a printed reorder question.
+- Service-worker cache bumped to `little-english-shell-v1.0.0`.
+
 ## V0.9.6 — 2026-12-31
 
 ### Fixed

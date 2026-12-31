@@ -1,7 +1,7 @@
-# Test results — V0.9.3 (31 December 2026)
+# Test results — V0.9.5 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
-- 62 tests, 62 pass, 0 fail.
+- 64 tests, 64 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
   validation, and merge rules (add new, skip duplicates, keep progress).
 - New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
@@ -97,8 +97,15 @@ Found and fixed while looking at the printed page (three rounds, each re-checked
   flex row: a fixed 8mm number column and a single text block, on a real 210mm A4 sheet with equal
   margins (measured in the browser: sheet 794px wide, centred, 14mm padding).
 - V0.9.3: the answer boxes now spread across the full sheet width instead of bunching at the right.
-Full-page screenshots of the exam (with its answer key), the vocabulary notebook and the flashcards
-were sent to main after each round.
+- V0.9.4: the printed «رتّب الجملة» question printed the finished sentence above the scrambled words —
+  the answer, on the child's paper. It now prints the instruction «رتّب الكلمات لتكوين جملة» only; the
+  sentence lives in the answer key on its own page. The sheet was also invisible on screen (white on
+  white), so it now sits on a light grey page with a thin border, and the equal margins are visible.
+- V0.9.5: answer boxes drew two borders because the style hit the inner LTR wrapper too.
+
+Measured on the live page after the fixes: sheet 794 CSS px (210 mm), padding 52.9 px per side (14 mm),
+content 688 px = sheet minus both margins, centred. Full-page screenshots of the exam (with its answer
+key), a close-up of question 7, the vocabulary notebook and the flashcards were sent to main.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

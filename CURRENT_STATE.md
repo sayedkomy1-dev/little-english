@@ -1,6 +1,6 @@
 # Current state — 31 December 2026
 
-- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `e3ed5d5`).
+- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `ea4bb47`).
 - Version V0.8.0. 54 tests pass (`npm test`).
 - Content packs: export a unit or everything as a ZIP with its audio; import merges without touching progress.
 - **The voice works.** Cloudflare Workers AI (Deepgram Aura) is the default engine on the Workers

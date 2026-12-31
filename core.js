@@ -541,26 +541,31 @@ export function scoreExam(questions, answers) {
 // Plain A4 HTML with no scripts and no external files: the browser prints it, the app is untouched.
 const PRINT_CSS = `@page{size:A4;margin:14mm}
 *{box-sizing:border-box}
-body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000;background:#fff;margin:0;font-size:12pt;line-height:1.5}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#000;background:#fff;font-size:12pt;line-height:1.5;
+ width:210mm;max-width:100%;margin:0 auto;padding:14mm}
 h1{font-size:20pt;margin:0 0 4mm}
 h2{font-size:14pt;margin:6mm 0 2mm}
 .meta{font-size:9pt;color:#333;margin-bottom:6mm}
-.ltr{direction:ltr;text-align:left}
-.q{margin:0 0 4mm;page-break-inside:avoid}
-.q b{font-weight:700}
-.opts{display:flex;gap:6mm;flex-wrap:wrap;margin-top:1mm}
-.opts span{border:1px solid #000;border-radius:3mm;padding:1mm 3mm;min-width:22mm}
+.q{display:flex;align-items:flex-start;gap:3mm;width:100%;margin:0 0 4mm;page-break-inside:avoid}
+.q .num{flex:0 0 8mm;font-weight:700}
+.q .body{flex:1 1 auto;min-width:0}
+.opts{display:flex;gap:4mm;flex-wrap:wrap;margin-top:1mm}
+.opts span{border:1px solid #000;border-radius:3mm;padding:1mm 3mm;min-width:20mm;text-align:center}
+.words{text-align:right;margin:1mm 0}
+.words span{direction:ltr;display:inline-block}
 table{width:100%;border-collapse:collapse;font-size:11pt}
 th,td{border:1px solid #000;padding:1.5mm 2mm;text-align:right}
 .ltr th,.ltr td{text-align:left}
-.lines td{height:9mm}
+.ltr{direction:ltr;text-align:left}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
-.card{border:1px dashed #000;border-radius:3mm;padding:3mm;height:38mm;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.card{border:1px dashed #000;border-radius:3mm;padding:3mm;height:38mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .card b{font-size:16pt}
 .card small{font-size:10pt}
 .key{margin-top:6mm;page-break-before:always}
 .answer{font-size:11pt}
-.note{font-size:9pt;color:#333;margin-top:6mm}`;
+.note{font-size:9pt;color:#333;margin-top:6mm}
+@media print{body{width:auto;padding:0;margin:0}}`;
 
 // Latin text inside an Arabic page must be isolated, or a trailing full stop jumps to the front.
 export function bidi(text) {
@@ -580,10 +585,10 @@ export function printHTML(kind, d, opts = {}) {
     if (!qs.length) return head() + '<p>لا يوجد محتوى كافٍ لبناء هذه الورقة. أضف كلمات وجملًا أولًا.</p>' + foot;
     const body = qs.map((q, i) => {
       const prompt = q.type === 'listen' || q.type === 'dictation' ? '(يُقرأ للطفل)' : bidi(q.prompt);
-      const options = q.options ? `<div class="opts">${q.options.map(o => `<span>${bidi(o)}</span>`).join('')}</div>` : (q.type === 'reorder' ? `<p class="ltr">${bidi(shuffle(q.words).join(' / '))}</p><p class="answer">..............................................</p>` : '<p class="answer">..............................................</p>');
-      return `<div class="q"><b>${i + 1}.</b> ${prompt}${options}</div>`;
+      const options = q.options ? `<div class="opts">${q.options.map(o => `<span>${bidi(o)}</span>`).join('')}</div>` : (q.type === 'reorder' ? `<p class="words"><span>${esc2(shuffle(q.words).join(' / '))}</span></p><p class="answer">..............................................</p>` : '<p class="answer">..............................................</p>');
+      return `<div class="q"><span class="num">${i + 1}.</span><span class="body">${prompt}${options}</span></div>`;
     }).join('');
-    const key = qs.map((q, i) => `<div class="q"><b>${i + 1}.</b> ${bidi(q.answer)}${q.explain && q.explain !== q.answer ? ` <span class="answer">— ${bidi(q.explain)}</span>` : ''}</div>`).join('');
+    const key = qs.map((q, i) => `<div class="q"><span class="num">${i + 1}.</span><span class="body">${bidi(q.answer)}${q.explain && q.explain !== q.answer ? ` <span class="answer">— ${bidi(q.explain)}</span>` : ''}</span></div>`).join('');
     return head() + `<h2>الأسئلة</h2>${body}<div class="key"><h2>نموذج الإجابة</h2>${key}</div>` + foot;
   }
   if (kind === 'notebook') {

@@ -1,5 +1,17 @@
 # Changelog
 
+## V0.9.2 — 2026-12-31
+
+### Fixed
+- Printed pages were laid out as if the sheet were half width: the question number drifted away from
+  its text, scrambled words for «رتّب الجملة» landed at the far edge of the page, and the number could
+  appear after the text («Cat .1»). Each question is now one flex row — a fixed number column and one
+  text block — and the sheet is a real 210mm A4 page with equal margins, so what you see on screen is
+  what prints. Latin text stays isolated inside the block.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.2`.
+
 ## V0.9.1 — 2026-12-31
 
 ### Fixed

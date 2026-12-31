@@ -81,3 +81,13 @@ test('latin text inside the arabic page is isolated so a full stop stays at the 
   const d = initial();
   assert.ok(printHTML('exam', d, { count: 8 }).includes('dir="ltr"'));
 });
+
+test('printed questions keep the number in its own column and the text in one block', () => {
+  const d = initial();
+  const html = printHTML('exam', d, { count: 8, types: ['reorder', 'meaning'] });
+  assert.match(html, /<div class="q"><span class="num">1\.<\/span><span class="body">/);
+  assert.equal((html.match(/class="num"/g) || []).length, (html.match(/class="body"/g) || []).length);
+  assert.match(html, /\.q\{display:flex/, 'questions are a flex row so the number stays at the edge');
+  assert.match(html, /body\{[^}]*width:210mm/, 'the sheet is A4 wide on screen too');
+  if (html.includes('class="words"')) assert.match(html, /<p class="words"><span>/);
+});

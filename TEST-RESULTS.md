@@ -1,7 +1,7 @@
-# Test results — V0.8.1 (31 December 2026)
+# Test results — V0.9.1 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
-- 54 tests, 54 pass, 0 fail.
+- 61 tests, 61 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
   validation, and merge rules (add new, skip duplicates, keep progress).
 - New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
@@ -77,6 +77,21 @@ lab (V0.8.1), and the labs' grammar route now also appears on the grammar list.
 Not exercised in the browser: the reading lab's font buttons, translation toggle and comprehension
 questions (the demo reading piece has no questions), and the parent question editor. Their parsing and
 validation are covered by unit tests; the UI paths are simple render toggles.
+
+## Exams and printing, live (commits `ad572d6`, `94952c4`)
+Checked in a real Chrome session on the live site:
+1. لوحة ولي الأمر → الامتحانات shows the generator: question count, difficulty, units, and the eight
+   question types, all pre-selected.
+2. «ابدأ الامتحان» ran a ten-question exam: choose-the-meaning, choose-the-English, true/false,
+   listen-and-choose, listen-and-write, fill in the blank and reorder, mixed rather than blocked by type.
+3. Finishing showed «نتيجة الامتحان — 7 من 10 — النسبة 70%» with each mistake, the child's answer and
+   the right answer plus the explanation («Dog — إجابتك: كتاب — الصواب: كلب · Dog = كلب»).
+4. «طباعة نموذج الإجابة» produced an A4 page in a hidden frame: the questions with boxed options and
+   blanks, then «نموذج الإجابة» on a new page. The screenshot of that page is in the report to main.
+
+Found and fixed while looking at the printed page: English sentences inside the Arabic layout lost
+their full stop to the start of the line. Latin text is now isolated as LTR (V0.9.1, covered by a
+test). The fix was not re-screenshotted after the deploy because of the ten-minute cache.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

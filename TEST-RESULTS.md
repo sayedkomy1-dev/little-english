@@ -34,6 +34,17 @@ script, no CDN.
 252 px from the top of the sheet: a 15 px (about 4 mm) gap, up from about 1 mm. The words sit on
 their own line, the answer line below them, and the sheet stays full A4 width.
 
+**5. Question mix.** A ten-question sheet built from ordinary content (10 words with meanings,
+5 sentences, one reading passage, one grammar item) came out as meaning 2, English 2, true/false 2,
+listening 1, dictation 1, fill 1, reorder 1 — seven types, the same shape over five runs. A type is
+skipped only when the content cannot support it (a word with no meaning cannot make a meaning
+question), never because the generator prefers another type. The all-reorder worksheet used above was
+an explicit `types: ['reorder']` request, not the default.
+
+**Note on emoji.** Emoji render in colour on a real Chrome (checked on the live home screen). The
+squares seen in one offline screenshot came from the test machine, which has no emoji font installed
+at all; the app writes the emoji as plain characters.
+
 ## Earlier rounds (`npm test`, Node 22)
 - 64 tests, 64 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack

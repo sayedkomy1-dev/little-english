@@ -112,5 +112,7 @@ test('answer boxes are styled on the outer span only, not on the inner LTR wrapp
   const { printHTML } = await import('../core.js');
   const html = printHTML('exam', initial(), { count: 4 });
   assert.match(html, /\.opts>span\{border:1px solid #000/);
+  assert.match(html, /\.opts\{[^}]*justify-content:flex-start/, 'answer boxes stay together next to the question');
+  assert.equal(/\.opts\{[^}]*space-between/.test(html), false, 'options are not spread across the page');
   assert.equal(/\.opts span\{/.test(html), false, 'a bare descendant selector would draw a second border');
 });

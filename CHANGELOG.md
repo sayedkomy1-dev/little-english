@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.9.6 — 2026-12-31
+
+### Fixed
+- Answer boxes on printed pages were spread across the whole sheet, so a question sat on the right and
+  its answers drifted to the far left. They now stay together as one group under the question with a
+  fixed 9mm gap, wrapping to the next line when needed. The sheet stays full A4 width; only the group
+  inside the question stays tight.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.6`.
+
 ## V0.9.5 — 2026-12-31
 
 ### Fixed

@@ -1,7 +1,7 @@
-# Test results — V0.6.1 (31 December 2026)
+# Test results — V0.7.1 (31 December 2026)
 
 ## Automated (`npm test`, Node 22)
-- 43 tests, 43 pass, 0 fail.
+- 49 tests, 49 pass, 0 fail.
 - V0.6.1 adds: the CRC32 check value, a written ZIP read back through the app's own reader, pack
   validation, and merge rules (add new, skip duplicates, keep progress).
 - New in this release: Workers AI returns a ReadableStream from the binding and the Worker turns it
@@ -44,6 +44,22 @@ After a deploy, the browser can keep serving the previous `app.js` for up to ten
 (GitHub Pages sends a ten-minute HTTP cache) even though the service worker is network-first. That
 is what happened during this test round; a hard refresh or waiting out the window shows the new
 build. Documented in KNOWN-ISSUES 3b.
+
+## Learning engine, live (commit `3433d83`)
+Checked in a real Chrome session on the live site:
+1. Home shows the new «رحلة اليوم» tile; pressing it started a 6-question session (the demo unit only
+   has six words, so the 10-minute plan used all of them).
+2. Question 1 was dictation; a wrong answer («xyz» for «Cat») showed the right answer and the app moved
+   to question 2 of 6.
+3. لوحة ولي الأمر → المتابعة opened the new dashboard: minutes today and this week, weekly accuracy,
+   6 items due, mastery counts (5 جديد، 1 معرض للنسيان — the word answered wrongly), and accuracy per
+   skill (الكتابة 0/1, the rest «لا محاولات بعد»). No invented numbers.
+4. Entered an exam date five days out: the plan read «باقي 5 يوم. المطلوب 6 كلمة، أتقن منها 0، والباقي 6.
+   الهدف اليومي 2 كلمة. كلمات اليوم: Cat · Dog».
+5. The error bank showed «1 خطأ محفوظ» with the word and the child's answer.
+
+Found and fixed during this check: the المتابعة tab threw «tabs is not defined» (V0.7.1). The unit
+tests could not catch it because it is a view-scope mistake; the live check did.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

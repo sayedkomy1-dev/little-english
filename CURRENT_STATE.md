@@ -1,7 +1,7 @@
 # Current state — 31 December 2026
 
-- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `b45e9be`).
-- Version V0.7.0. 49 tests pass (`npm test`).
+- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`, commit `3433d83`).
+- Version V0.7.1. 49 tests pass (`npm test`).
 - Content packs: export a unit or everything as a ZIP with its audio; import merges without touching progress.
 - **The voice works.** Cloudflare Workers AI (Deepgram Aura) is the default engine on the Workers
   Free plan. Verified on the live site: first play shows «Cloudflare AI Voice», the same text

@@ -1,6 +1,6 @@
 export const VERSION=1;
 export const uid=()=>globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-export const defaults={name:'',locale:'en-US',voice:'',rate:.85,repeats:1,pause:2,meaning:true,pictures:true,pin:'',unit:'all'};
+export const defaults={name:'',locale:'en-US',voice:'',rate:.85,repeats:1,pause:2,meaning:true,pictures:true,pin:'',unit:'all',dailyMinutes:10,examDate:'',examUnits:'all'};
 const starter=[['Cat','قطة','🐱'],['Dog','كلب','🐶'],['Apple','تفاحة','🍎'],['Book','كتاب','📚'],['Bird','طائر','🐦'],['School','مدرسة','🏫']];
 export const dictionary=Object.fromEntries([...starter,['Car','سيارة','🚗'],['Lion','أسد','🦁'],['Fish','سمكة','🐟'],['Flower','زهرة','🌸'],['Elephant','فيل','🐘'],['Sun','شمس','☀️'],['Moon','قمر','🌙'],['Tree','شجرة','🌳'],['Ball','كرة','⚽'],['Banana','موزة','🍌'],['Milk','حليب','🥛'],['Water','ماء','💧'],['House','منزل','🏠'],['Pen','قلم','🖊️'],['Red','أحمر','🔴'],['Blue','أزرق','🔵'],['Green','أخضر','🟢'],['Rabbit','أرنب','🐰'],['Duck','بطة','🦆'],['Butterfly','فراشة','🦋'],['Orange','برتقالة','🍊'],['Happy','سعيد','😊'],['Run','يجري','🏃'],['Jump','يقفز',''],['Chair','كرسي','🪑'],['Table','طاولة',''],['Pencil','قلم رصاص','✏️'],['Bag','حقيبة','🎒'],['Egg','بيضة','🥚'],['Cow','بقرة','🐄'],['Horse','حصان','🐴'],['Mother','أم',''],['Father','أب','']].map(([w,a,e])=>[w.toLowerCase(),[a,e]]));
 export function initial(){return {version:VERSION,settings:{...defaults},units:[{id:'demo',name:'Unit 1 — درس تجريبي'}],items:[...starter.map(([text,ar,emoji],i)=>({id:'w'+i,unit:'demo',type:'words',text,ar,emoji,title:''})),{id:'s1',unit:'demo',type:'sentences',text:'I love my cat.',ar:'أنا أحب قطتي.',emoji:'',title:''},{id:'s2',unit:'demo',type:'sentences',text:'This is my book.',ar:'هذا كتابي.',emoji:'',title:''},{id:'r1',unit:'demo',type:'reading',title:'My little cat',text:'I have a little cat.\nMy cat likes milk.\nI love my cat.',ar:'عندي قطة صغيرة. قطتي تحب الحليب. أنا أحب قطتي.',emoji:''}],progress:{},stars:0};}
@@ -13,8 +13,59 @@ export function spelling(text){return Array.from(String(text)).filter(c=>/[a-z]/
 export function shuffle(a,rng=Math.random){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
 const safeStr=(v,max)=>typeof v==='string'&&v.length<=max;
 const safeId=v=>safeStr(v,100)&&/^[a-zA-Z0-9_-]+$/.test(v)&&!['__proto__','constructor','prototype'].includes(v);
-export function validate(d){if(!d||d.version!==VERSION||!Array.isArray(d.units)||!Array.isArray(d.items)||d.units.length>1000||d.items.length>20000||!d.settings||!d.progress||typeof d.progress!=='object'||Array.isArray(d.progress))throw Error('ملف غير صالح أو إصدار غير مدعوم');const units=new Set(),ids=new Set();for(const u of d.units){if(!u||!safeId(u.id)||units.has(u.id)||!safeStr(u.name,200)||!u.name.trim())throw Error('بيانات الوحدات غير صالحة');units.add(u.id);}for(const x of d.items){if(!x||!safeId(x.id)||ids.has(x.id)||!units.has(x.unit)||!['words','sentences','reading','grammar'].includes(x.type)||!safeStr(x.text,20000)||!x.text.trim()||!safeStr(x.ar,20000)||!safeStr(x.emoji,100)||!safeStr(x.title,200))throw Error('بيانات الدروس غير صالحة');ids.add(x.id);}const s={...defaults};for(const k of ['name','locale','voice','pin','unit'])if(safeStr(d.settings[k],200))s[k]=d.settings[k];if(!['en-US','en-GB'].includes(s.locale))s.locale=defaults.locale;if(!/^(\d{4,8})?$/.test(s.pin))s.pin='';if(!units.has(s.unit))s.unit='all';for(const [k,min,max] of [['rate',.5,1.2],['repeats',1,5],['pause',0,8]])if(Number.isFinite(d.settings[k]))s[k]=Math.min(max,Math.max(min,k==='rate'?d.settings[k]:Math.round(d.settings[k])));for(const k of ['meaning','pictures'])if(typeof d.settings[k]==='boolean')s[k]=d.settings[k];const progress={};for(const id of ids){const p=Object.hasOwn(d.progress,id)?d.progress[id]:null;if(!p||typeof p!=='object')continue;const out={};for(const skill of ['meaning','listening','spelling','writing']){const q=p[skill];if(q&&Number.isFinite(q.attempts)&&Number.isFinite(q.correct)&&Number.isFinite(q.due)){out[skill]={attempts:Math.max(0,Math.min(100000,Math.floor(q.attempts))),correct:Math.max(0,Math.min(Math.floor(q.attempts),Math.floor(q.correct))),streak:Math.max(0,Math.min(30,Math.floor(q.streak)||0)),due:Math.max(0,q.due)};}}progress[id]=out;}return {version:VERSION,settings:s,units:d.units,items:d.items,progress,stars:Number.isFinite(d.stars)?Math.max(0,Math.floor(d.stars)):0};}
-export function record(d,id,skill,ok,now=Date.now()){if(!['meaning','listening','spelling','writing'].includes(skill)||!d.items.some(x=>x.id===id))return;const p=d.progress[id]??={};const q=p[skill]??={attempts:0,correct:0,streak:0,due:0};q.attempts++;if(ok){q.correct++;q.streak++;d.stars++;}else q.streak=0;const days=[0,1,3,7,14,30];q.due=now+(ok?days[Math.min(q.streak,5)]*86400000:600000);return q;}
+export function validate(d){
+ if(!d||d.version!==VERSION||!Array.isArray(d.units)||!Array.isArray(d.items)||d.units.length>1000||d.items.length>20000||!d.settings||!d.progress||typeof d.progress!=='object'||Array.isArray(d.progress))throw Error('ملف غير صالح أو إصدار غير مدعوم');
+ const units=new Set(),ids=new Set();
+ for(const u of d.units){if(!u||!safeId(u.id)||units.has(u.id)||!safeStr(u.name,200)||!u.name.trim())throw Error('بيانات الوحدات غير صالحة');units.add(u.id);}
+ for(const x of d.items){if(!x||!safeId(x.id)||ids.has(x.id)||!units.has(x.unit)||!['words','sentences','reading','grammar'].includes(x.type)||!safeStr(x.text,20000)||!x.text.trim()||!safeStr(x.ar,20000)||!safeStr(x.emoji,100)||!safeStr(x.title,200))throw Error('بيانات الدروس غير صالحة');ids.add(x.id);}
+ const s={...defaults};
+ for(const k of ['name','locale','voice','pin','unit'])if(safeStr(d.settings[k],200))s[k]=d.settings[k];
+ if(!['en-US','en-GB'].includes(s.locale))s.locale=defaults.locale;
+ if(!/^(\d{4,8})?$/.test(s.pin))s.pin='';
+ if(!units.has(s.unit))s.unit='all';
+ for(const [k,min,max] of [['rate',.5,1.2],['repeats',1,5],['pause',0,8]])if(Number.isFinite(d.settings[k]))s[k]=Math.min(max,Math.max(min,k==='rate'?d.settings[k]:Math.round(d.settings[k])));
+ for(const k of ['meaning','pictures'])if(typeof d.settings[k]==='boolean')s[k]=d.settings[k];
+ if(DAILY_MINUTES.includes(d.settings.dailyMinutes))s.dailyMinutes=d.settings.dailyMinutes;
+ if(typeof d.settings.examDate==='string'&&(/^\d{4}-\d{2}-\d{2}$/.test(d.settings.examDate)||d.settings.examDate===''))s.examDate=d.settings.examDate;
+ if(safeStr(d.settings.examUnits,200)&&(d.settings.examUnits==='all'||units.has(d.settings.examUnits)))s.examUnits=d.settings.examUnits;
+ const progress={};
+ for(const id of ids){
+  const p=Object.hasOwn(d.progress,id)?d.progress[id]:null;
+  if(!p||typeof p!=='object')continue;
+  const out={};
+  for(const skill of SKILLS){
+   const q=p[skill];
+   if(q&&Number.isFinite(q.attempts)&&Number.isFinite(q.correct)&&Number.isFinite(q.due)){
+    out[skill]={attempts:Math.max(0,Math.min(100000,Math.floor(q.attempts))),correct:Math.max(0,Math.min(Math.floor(q.attempts),Math.floor(q.correct))),streak:Math.max(0,Math.min(30,Math.floor(q.streak)||0)),due:Math.max(0,q.due)};
+    if(Number.isFinite(q.last))out[skill].last=Math.max(0,q.last);
+    if(Number.isFinite(q.lapses))out[skill].lapses=Math.max(0,Math.min(10000,Math.floor(q.lapses)));
+    if(Number.isFinite(q.ms))out[skill].ms=Math.max(0,Math.min(600000,Math.floor(q.ms)));
+   }
+  }
+  progress[id]=out;
+ }
+ const daily={};
+ if(d.daily&&typeof d.daily==='object'&&!Array.isArray(d.daily)){
+  for(const [day,v] of Object.entries(d.daily)){
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!v||typeof v!=='object')continue;
+   daily[day]={m:Math.max(0,Math.min(1440,Math.floor(v.m)||0)),a:Math.max(0,Math.min(100000,Math.floor(v.a)||0)),c:Math.max(0,Math.min(100000,Math.floor(v.c)||0))};
+  }
+  const keep=Object.keys(daily).sort().slice(-90);
+  for(const k of Object.keys(daily))if(!keep.includes(k))delete daily[k];
+ }
+ const errors=[];
+ if(Array.isArray(d.errors)){
+  for(const e of d.errors.slice(0,500)){
+   if(!e||!ids.has(e.itemId)||!SKILLS.includes(e.skill))continue;
+   errors.push({itemId:e.itemId,skill:e.skill,at:Math.max(0,Number.isFinite(e.at)?e.at:0),given:safeStr(e.given,200)?e.given:'',expected:safeStr(e.expected,200)?e.expected:''});
+  }
+ }
+ return {version:VERSION,settings:s,units:d.units,items:d.items,progress,stars:Number.isFinite(d.stars)?Math.max(0,Math.floor(d.stars)):0,daily,errors};
+}
+export const SKILLS=['meaning','listening','spelling','writing'];
+export const DAILY_MINUTES=[5,10,15,20,30];
+export const MASTERY_DAYS=[0,1,3,7,14,30];
+export function record(d,id,skill,ok,now=Date.now()){if(!['meaning','listening','spelling','writing'].includes(skill)||!d.items.some(x=>x.id===id))return;const p=d.progress[id]??={};const q=p[skill]??={attempts:0,correct:0,streak:0,due:0};q.attempts++;if(ok){q.correct++;q.streak++;d.stars++;}else q.streak=0;q.due=now+(ok?MASTERY_DAYS[Math.min(q.streak,5)]*86400000:600000);q.last=now;if(!ok)q.lapses=(q.lapses||0)+1;return q;}
 export function isDue(d,id,now=Date.now()){const p=d.progress[id];return !p||['meaning','listening','spelling','writing'].some(k=>!p[k]||p[k].due<=now);}
 export function choices(item,items,kind,rng=Math.random){const field=kind==='meaning'?'ar':'text';const target=item[field];if(!target)return [];const pool=[...new Set(items.map(x=>x[field]).filter(x=>x&&norm(x)!==norm(target)))];return shuffle([target,...shuffle(pool,rng).slice(0,3)],rng);}
 
@@ -140,4 +191,143 @@ export function mergePack(d,pack){
   seen.add(key);idSet.add(x.id);report.itemsAdded++;
  }
  return report;
+}
+
+// ---------- adaptive learning (V0.7) ----------
+export function dayKey(now = Date.now()) { return new Date(now).toISOString().slice(0, 10); }
+function dayBucket(d, key) { d.daily ??= {}; return (d.daily[key] ??= { m: 0, a: 0, c: 0 }); }
+
+// One answered question: progress, the daily log and the error bank in a single place.
+export function recordAnswer(d, { itemId, skill, ok, ms = 0, given = '', expected = '', at = Date.now() } = {}) {
+  if (!SKILLS.includes(skill)) return null;
+  const q = record(d, itemId, skill, ok, at);
+  if (!q) return null;
+  if (Number.isFinite(ms) && ms > 0) q.ms = Math.round((q.ms ? (q.ms * (q.attempts - 1) + ms) : ms) / q.attempts);
+  const day = dayBucket(d, dayKey(at));
+  day.a++;
+  if (ok) day.c++;
+  d.errors ??= [];
+  const key = e => e.itemId === itemId && e.skill === skill;
+  d.errors = d.errors.filter(e => !key(e));
+  if (!ok) d.errors.unshift({ itemId, skill, at, given: String(given).slice(0, 200), expected: String(expected).slice(0, 200) });
+  if (d.errors.length > 500) d.errors.length = 500;
+  return q;
+}
+export function addMinutes(d, seconds, at = Date.now()) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+  const day = dayBucket(d, dayKey(at));
+  const add = Math.max(0, Math.round(seconds / 60));
+  day.m = Math.min(1440, day.m + add);
+  return day.m;
+}
+// 'new' -> never answered; 'learning' -> answered but not settled;
+// 'review' -> due today; 'mastered' -> three correct in a row and not due; 'fading' -> was mastered, slipped.
+export function masteryOf(d, itemId, skill, now = Date.now()) {
+  const q = d.progress?.[itemId]?.[skill];
+  if (!q || !q.attempts) return 'new';
+  if (q.streak >= 3 && q.due > now) return 'mastered';
+  if (q.due <= now) return 'review';
+  if ((q.lapses || 0) > 0 && q.streak < 2) return 'fading';
+  return 'learning';
+}
+export function itemMastery(d, itemId, now = Date.now()) {
+  const states = SKILLS.map(s => masteryOf(d, itemId, s, now));
+  if (states.every(s => s === 'mastered')) return 'mastered';
+  if (states.every(s => s === 'new')) return 'new';
+  if (states.includes('fading')) return 'fading';
+  if (states.includes('review')) return 'review';
+  return 'learning';
+}
+export function masteryCounts(d, now = Date.now()) {
+  const out = { new: 0, learning: 0, review: 0, mastered: 0, fading: 0 };
+  for (const x of d.items) if (x.type === 'words') out[itemMastery(d, x.id, now)]++;
+  return out;
+}
+const MODE_FOR_SKILL = { meaning: 'meaning', listening: 'listen', spelling: 'spell', writing: 'dictation' };
+function canAsk(item, mode, pool) {
+  if (mode === 'meaning') return !!item.ar && choices(item, pool, 'meaning').length >= 2;
+  if (mode === 'listen') return choices(item, pool, 'listen').length >= 2;
+  if (mode === 'spell') return /^[A-Za-z]{2,24}$/.test(item.text);
+  return /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/.test(item.text);
+}
+export function nextSkill(d, itemId, now = Date.now()) {
+  const order = [...SKILLS].sort((a, b) => {
+    const qa = d.progress?.[itemId]?.[a], qb = d.progress?.[itemId]?.[b];
+    if (!qa) return -1;
+    if (!qb) return 1;
+    return qa.due - qb.due;
+  });
+  return order.find(s => masteryOf(d, itemId, s, now) !== 'mastered') || order[0];
+}
+// A session the parent sized: review first, then new words, then the weakest skills.
+export function dailyPlan(d, minutes = 10, now = Date.now(), rng = Math.random) {
+  const pool = d.items.filter(x => x.type === 'words' && (d.settings.unit === 'all' || x.unit === d.settings.unit));
+  const perQuestion = 25;
+  const target = Math.max(4, Math.min(40, Math.round((minutes * 60) / perQuestion)));
+  const due = [], fresh = [], weak = [];
+  for (const x of pool) {
+    const states = SKILLS.map(s => masteryOf(d, x.id, s, now));
+    if (states.every(s => s === 'new')) { fresh.push(x); continue; }
+    if (states.some(s => s === 'review' || s === 'fading')) due.push(x);
+    else weak.push(x);
+  }
+  const byWeakness = (a, b) => {
+    const score = x => SKILLS.reduce((sum, s) => { const q = d.progress?.[x.id]?.[s]; return sum + (q ? (q.attempts - q.correct) / Math.max(1, q.attempts) : 1); }, 0);
+    return score(b) - score(a);
+  };
+  due.sort(byWeakness); weak.sort(byWeakness);
+  const ordered = [...due, ...fresh, ...weak];
+  const seen = new Set();
+  const steps = [];
+  for (const x of ordered) {
+    if (steps.length >= target) break;
+    if (seen.has(x.id)) continue;
+    const skill = nextSkill(d, x.id, now);
+    const modes = [MODE_FOR_SKILL[skill], ...Object.values(MODE_FOR_SKILL)];
+    const mode = modes.find(m => canAsk(x, m, pool));
+    if (!mode) continue;
+    seen.add(x.id);
+    steps.push({ id: x.id, mode, skill: MODE_FOR_SKILL[skill] === mode ? skill : SKILLS.find(s => MODE_FOR_SKILL[s] === mode) });
+  }
+  return { steps, seconds: steps.length * perQuestion, target, minutes };
+}
+export function dashboardStats(d, now = Date.now()) {
+  const today = dayKey(now), weekAgo = dayKey(now - 6 * 86400000);
+  const days = Object.entries(d.daily || {}).filter(([k]) => k >= weekAgo);
+  const minutesToday = d.daily?.[today]?.m || 0;
+  const minutesWeek = days.reduce((s, [, v]) => s + v.m, 0);
+  const answersWeek = days.reduce((s, [, v]) => s + v.a, 0);
+  const correctWeek = days.reduce((s, [, v]) => s + v.c, 0);
+  const skills = {};
+  for (const s of SKILLS) {
+    let attempts = 0, correct = 0;
+    for (const x of d.items) { const q = d.progress?.[x.id]?.[s]; if (q) { attempts += q.attempts; correct += q.correct; } }
+    skills[s] = { attempts, correct, accuracy: attempts ? Math.round((correct / attempts) * 100) : null };
+  }
+  const attempted = SKILLS.filter(s => skills[s].attempts >= 3);
+  const weakest = attempted.sort((a, b) => skills[a].accuracy - skills[b].accuracy)[0] || null;
+  const counts = masteryCounts(d, now);
+  const dueNow = d.items.filter(x => x.type === 'words' && isDue(d, x.id, now)).length;
+  const mistakes = {};
+  for (const e of d.errors || []) mistakes[e.itemId] = (mistakes[e.itemId] || 0) + 1;
+  const topMistakes = Object.entries(mistakes).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([itemId, count]) => {
+    const item = d.items.find(x => x.id === itemId);
+    return item ? { id: itemId, text: item.text, count } : null;
+  }).filter(Boolean);
+  return { minutesToday, minutesWeek, answersWeek, correctWeek, accuracyWeek: answersWeek ? Math.round((correctWeek / answersWeek) * 100) : null, skills, weakest, counts, dueNow, topMistakes, errorCount: (d.errors || []).length };
+}
+export function examPlan(d, now = Date.now()) {
+  const date = d.settings?.examDate;
+  if (!date) return null;
+  const target = Date.parse(date + 'T00:00:00');
+  if (!Number.isFinite(target)) return null;
+  const today = Date.parse(dayKey(now) + 'T00:00:00');
+  const days = Math.max(0, Math.round((target - today) / 86400000));
+  const unit = d.settings.examUnits || 'all';
+  const items = d.items.filter(x => x.type === 'words' && (unit === 'all' || x.unit === unit));
+  const mastered = items.filter(x => itemMastery(d, x.id, now) === 'mastered').length;
+  const remaining = items.length - mastered;
+  const perDay = days > 0 ? Math.ceil(remaining / days) : remaining;
+  const todayItems = items.filter(x => itemMastery(d, x.id, now) !== 'mastered').slice(0, Math.max(1, perDay)).map(x => x.text);
+  return { date, days, total: items.length, mastered, remaining, perDay, todayItems };
 }

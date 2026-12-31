@@ -1,5 +1,35 @@
 # Changelog
 
+## V0.7.0 — 2026-12-31
+
+### Added
+- **رحلة اليوم (Daily journey).** A guided session sized by the parent (5, 10, 15, 20 or 30 minutes):
+  it starts with what is due, then new words, then the weakest ones, and it rotates the four skills
+  so the same word is not always asked the same way. At the end it records the minutes spent.
+- **Adaptive learning.** Every answer now records the skill, the time it took, whether it was right,
+  and the date. Mastery per word and per skill is computed from that: جديد، قيد التعلم، للمراجعة،
+  متقن، معرض للنسيان. Review dates stretch with each correct answer and reset after a mistake.
+- **بنك الأخطاء (error bank).** Every mistake is stored with the skill, the child's answer and the
+  right answer. A mistake leaves the bank when the child answers that item correctly, and returns if
+  it happens again. «تدريب على الأخطاء» runs a session made only of those items.
+- **لوحة المتابعة (parent dashboard).** Minutes today and this week, weekly accuracy, how many words
+  are in each mastery state, accuracy per skill, the weakest skill, the most frequent mistakes, and
+  how many items are due now. Every number is computed from real answers; nothing is estimated.
+- **خطة الامتحان (exam plan).** The parent enters an exam date and the units it covers; the app
+  shows the days left, what is mastered, the daily target and today's words. The plan follows the
+  child's actual progress instead of a fixed schedule.
+
+### Changed
+- `record()` is now called through `recordAnswer()`, which updates progress, the daily log and the
+  error bank in one place.
+- The data validator accepts and cleans the new fields (daily minutes, exam date and units, the daily
+  log capped at 90 days, the error bank capped at 500 entries). Old backups still load.
+- Service-worker cache bumped to `little-english-shell-v0.7.0`.
+
+### Tests
+- 49 tests. New: the answer pipeline, mastery transitions, the daily plan (size, order, no repeats),
+  the dashboard numbers, the exam plan, and validation of the new fields including bad input.
+
 ## V0.6.1 — 2026-12-31
 
 ### Added

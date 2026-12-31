@@ -8,8 +8,8 @@ the rest is planned work, kept here so a future agent can pick it up without the
 | V0.4 | Audio engine stability, provider manager groundwork | Done |
 | V0.5 | Audio libraries, offline behaviour, backup | Done |
 | V0.6 | Working cloud voice (Workers AI), daily budget, diagnostics, provider manager | **Done 31 Dec 2026** |
-| V0.6.1 | Content packs: export/import a unit with its audio as one ZIP | Next |
-| V0.7 | Adaptive learning, daily learning journey, error bank, parent progress dashboard, exam-prep plan | Planned |
+| V0.6.1 | Content packs: export/import a unit with its audio as one ZIP | Done 31 Dec 2026 |
+| V0.7 | Adaptive learning, daily learning journey, error bank, parent progress dashboard, exam-prep plan | **Done 31 Dec 2026** |
 | V0.8 | Phonics lab, reading lab, listening lab, grammar exercises | Planned |
 | V0.9 | Question bank, exam generator, printable worksheets and reports | Planned |
 | V1.0 | Hardening, full acceptance pass, docs freeze | Planned |

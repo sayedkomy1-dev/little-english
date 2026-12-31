@@ -1,5 +1,14 @@
 # Changelog
 
+## V0.9.3 — 2026-12-31
+
+### Changed
+- On a printed exam the answer boxes now spread across the full width of the sheet instead of bunching
+  at the right edge, so the page uses its whole width with equal margins.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v0.9.3`.
+
 ## V0.9.2 — 2026-12-31
 
 ### Fixed

@@ -550,7 +550,7 @@ h2{font-size:14pt;margin:6mm 0 2mm}
 .q{display:flex;align-items:flex-start;gap:3mm;width:100%;margin:0 0 4mm;page-break-inside:avoid}
 .q .num{flex:0 0 8mm;font-weight:700}
 .q .body{flex:1 1 auto;min-width:0}
-.opts{display:flex;gap:4mm;flex-wrap:wrap;margin-top:1mm}
+.opts{display:flex;gap:4mm;flex-wrap:wrap;margin-top:1mm;justify-content:space-between}
 .opts span{border:1px solid #000;border-radius:3mm;padding:1mm 3mm;min-width:20mm;text-align:center}
 .words{text-align:right;margin:1mm 0}
 .words span{direction:ltr;display:inline-block}

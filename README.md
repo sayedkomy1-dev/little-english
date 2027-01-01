@@ -1,4 +1,10 @@
 # Little English — عالم الإنجليزية للأطفال
+## V1.1.0
+
+- **Import a book.** Parent panel -> «من كتاب»: paste text or open `.txt`, `.docx` or a text-based
+  `.pdf`, review the words and sentences it proposes, edit them, and save them as a unit. Everything
+  happens on the device; scanned PDFs are refused with a plain message.
+
 ## V1.0.0
 النسخة الحالية: **V1.0.0** (31 ديسمبر 2026) — نسخة القبول. الصوت يعمل عبر Cloudflare Workers AI
 (Deepgram Aura) على الخطة المجانية بلا بطاقة بنكية، مع عدّاد حصة يومي وتحويل تلقائي إلى صوت الجهاز

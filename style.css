@@ -4,3 +4,16 @@
 .audio-source[data-source="google"]{background:#e3f4e7;color:#136c2e}
 .audio-source[data-source="cached"]{background:#e6f0fb;color:#154a86}
 .audio-source[data-source="device"]{background:#f3f0e6;color:#5c4a12}
+
+/* Book import (V1.1): review rows for words and sentences read from a book */
+.book-stats{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:8px}
+.book-list{max-height:520px;overflow:auto;padding-inline-end:4px;border-top:1px solid var(--line)}
+.book-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.book-row:last-child{border-bottom:0}
+.book-row input[type=checkbox]{width:22px;min-height:22px;flex:none}
+.book-row .book-en,.book-row .book-ar{flex:1 1 150px;min-width:110px;width:auto}
+.book-row .book-en{font-weight:700}
+.book-lvl{font-size:12px;color:var(--muted);background:#f4f0fb;border-radius:10px;padding:3px 9px;flex:none}
+.book-count{color:var(--purple)}
+@media(max-width:600px){.book-row .book-en,.book-row .book-ar{flex-basis:100%}}
+.book-row textarea.book-en{min-height:56px;resize:vertical;padding:8px 10px;line-height:1.5}

@@ -22,7 +22,10 @@ Little English is a static app. There is no server of ours, no account, no analy
 
 ## Worker protection
 - `Authorization: Bearer <family token>` is required; a wrong token gets 401.
-- Only the app's origin is allowed (CORS + an `Origin` check); another origin gets 403.
+- Only the app's own origins are allowed (CORS + an `Origin` check): `https://sayedkomy1-dev.github.io`
+  and the family's Pages preview `https://little-english-preview.pages.dev` with its
+  `*.little-english-preview.pages.dev` branch aliases. Any other origin gets 403. The token is still
+  required, so an allowed origin alone opens nothing.
 - The family token is not multi-user authentication. It gates one family's Worker.
 - A per-IP limit of 25 requests a minute is best effort, not a durable quota.
 

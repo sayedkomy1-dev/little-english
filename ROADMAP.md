@@ -13,6 +13,7 @@ the rest is planned work, kept here so a future agent can pick it up without the
 | V0.8 | Phonics lab, reading lab, listening lab, grammar exercises | **Done 31 Dec 2026** |
 | V0.9 | Question bank, exam generator, printable worksheets and reports | **Done 31 Dec 2026** |
 | V1.0 | Hardening, full acceptance pass, docs freeze | **Done 31 Dec 2026** |
+| V1.1 | Book import: text, Word and text-PDF to words and sentences | **Built 1 Jan 2027, awaiting the owner's word to publish** |
 
 ## V0.6.1 — content packs
 - Export one unit (or everything) as a ZIP: units, items, meanings, emoji, audio files, pack version,

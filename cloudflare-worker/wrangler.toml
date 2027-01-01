@@ -1,4 +1,13 @@
+# Little English voice + translation Worker.
+# Deploy from this folder:  npx wrangler deploy
+# Secrets are NOT in this file. Set them once with:
+#   npx wrangler secret put APP_TOKEN
+#   npx wrangler secret put GEMINI_API_KEY     (optional, Google TTS only)
 name = "little-english-voice"
 main = "index.js"
 compatibility_date = "2026-12-05"
 workers_dev = true
+
+# Workers AI: text-to-speech (Aura) and English->Arabic translation (m2m100) on the free plan.
+[ai]
+binding = "AI"

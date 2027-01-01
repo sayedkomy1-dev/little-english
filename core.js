@@ -613,3 +613,327 @@ export function printHTML(kind, d, opts = {}) {
   }
   return head() + '<p>نوع الورقة غير معروف.</p>' + foot;
 }
+
+// ---------- book import (V1.1) ----------
+// A parent pastes a book's text (or opens a .txt/.docx/text-based .pdf) and gets words and
+// sentences back, de-duplicated and ordered from easiest to hardest. Nothing here saves
+// anything: the parent reviews and edits the list in the parent panel, and the app only writes
+// the items they keep. Pure functions plus TextDecoder/DecompressionStream, so the same code
+// runs in the browser and in the Node tests.
+
+// A small frequency list (the most common English words). Used only to sort by difficulty:
+// a short, frequent word is easier than a long, rare one. It is not a dictionary.
+const FREQUENT = new Set(`a about after again all also am an and any are as ask at back be because been before big book boy but by call can car cat come could day did do dog down each eat find first for friend from get girl give go good had has have he help her here him his home house how i if in into is it its just know like little look love make man many me milk more most mother my name new no not now of on one only or other our out over play please put read red run said same say school see she should so some song sun take than that the their them then there these they thing think this to too tree two up us use very want was water way we well were what when where which who why will with woman word work would write yes you your`.split(/\s+/));
+
+export function syllables(word){
+ const w=String(word??'').toLowerCase().replace(/[^a-z]/g,'');
+ if(!w)return 0;
+ if(w.length<=3)return 1;
+ const trimmed=w.replace(/(?:[^laeiouy]es|[^laeiouy]e)$/,'').replace(/ed$/,'');
+ const groups=trimmed.match(/[aeiouy]{1,2}/g);
+ return Math.max(1,groups?groups.length:1);
+}
+
+// Rough difficulty of one word: length + syllables + a penalty for words outside the frequent
+// list, with a small discount for very short words. Lower is easier. Only used for ordering.
+export function wordDifficulty(word){
+ const key=String(word??'').toLowerCase().replace(/[^a-z' -]/g,'');
+ const letters=key.replace(/[^a-z]/g,'');
+ if(!letters)return 0;
+ const syl=syllables(letters);
+ let score=letters.length*0.7+syl*1.5+(FREQUENT.has(letters)?0:3.5);
+ if(letters.length<=3)score-=1.2;
+ if(letters.length>=9)score+=1;
+ return Math.round(score*100)/100;
+}
+
+const ABBREVIATIONS=/^(mr|mrs|ms|dr|prof|st|sr|jr|vs|etc|e\.g|i\.e|no|fig|mt|ave|rd|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i;
+
+// Split a text into sentences, keeping "Mr.", "Dr.", initials and decimals together, and
+// treating every line break as a boundary (book lines and headings are usually one idea each).
+export function bookSentences(text){
+ const src=String(text??'').replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ');
+ const out=[];
+ for(const raw of src.split('\n')){
+  const line=raw.trim();
+  if(!line)continue;
+  let start=0;
+  for(let i=0;i<line.length;i++){
+   const c=line[i];
+   if(c!=='.'&&c!=='!'&&c!=='?'&&c!=='…')continue;
+   let j=i;
+   while(j+1<line.length&&'.!?…"\'”’)'.includes(line[j+1]))j++;
+   const rest=line.slice(j+1);
+   if(rest&&!/^\s/.test(rest)){i=j;continue;}           // "3.5" or "a.m." style: not a boundary
+   const before=line.slice(start,j+1);
+   const last=(before.match(/([A-Za-z.]+)\.?$/)||['',''])[1];
+   if(c==='.'&&(ABBREVIATIONS.test(last.replace(/\.$/,''))||/^[A-Z]$/.test(last.replace(/\.$/,'')))){i=j;continue;}
+   out.push(before.trim());
+   start=j+1;i=j;
+  }
+  const tail=line.slice(start).trim();
+  if(tail)out.push(tail);
+ }
+ return out.filter(s=>/[A-Za-z]/.test(s));
+}
+
+const wordKey=w=>String(w??'').toLowerCase().replace(/^[-'’]+|[-'’]+$/g,'').replace(/\s+/g,' ').trim();
+const sentenceKey=s=>norm(s).replace(/[.!?…"'\u2019\u201d]+$/,'').replace(/\s+/g,' ').trim();
+
+// Every distinct word in the text, with how often it appears and the form to show.
+// A word only ever seen at the start of a sentence is shown in lower case ("The" -> "the");
+// a word that is capitalised in the middle of a sentence is kept as written ("Smith").
+export function bookWords(text){
+ const src=String(text??'');
+ const map=new Map();
+ for(const m of src.matchAll(/[A-Za-z][A-Za-z'’-]*/g)){
+  const raw=m[0].replace(/^[-'’]+|[-'’]+$/g,'');
+  const key=wordKey(raw);
+  if(!key||key.length>32)continue;
+  if(key.length===1&&key!=='a'&&key!=='i')continue;
+  if(ABBREVIATIONS.test(key))continue;
+  const before=src.slice(0,m.index).replace(/\s+$/,'');
+  const midSentence=before!==''&&!/[.!?…\n"'“‘(\[-]$/.test(before);
+  const lower=raw[0]===raw[0].toLowerCase();
+  const cur=map.get(key);
+  if(cur){cur.count++;if(lower)cur.lower=true;if(midSentence&&!lower)cur.midCap=true;}
+  else map.set(key,{key,count:1,lower,midCap:midSentence&&!lower,form:raw});
+ }
+ return [...map.values()].map(x=>({text:x.key==='i'?'I':(x.lower||!x.midCap?x.key:x.form),key:x.key,count:x.count}));
+}
+
+// The whole job: words and sentences, de-duplicated, ordered easiest first, capped.
+// stats carries what the parent is shown (how much was read, how much was skipped and why).
+export function analyzeBook(text,{maxWords=200,maxSentences=60}={}){
+ const src=String(text??'').replace(/\r\n?/g,'\n');
+ const arabic=(src.match(/[\u0600-\u06FF]/g)||[]).length;
+ const latin=(src.match(/[A-Za-z]/g)||[]).length;
+ const looksEnglish=latin>=20&&latin>=arabic;
+ const stats={chars:src.length,latin,arabic,looksEnglish,uniqueWords:0,words:0,wordsDropped:0,sentencesFound:0,sentences:0,sentencesSkipped:0};
+ if(!looksEnglish)return {words:[],sentences:[],stats};
+
+ const all=bookWords(src);
+ stats.uniqueWords=all.length;
+ const words=all
+  .map(w=>{const [ar,emoji]=Object.hasOwn(dictionary,w.key)?dictionary[w.key]:['',''];return {text:w.text,key:w.key,count:w.count,ar:ar??'',emoji:emoji??'',score:wordDifficulty(w.key)};})
+  .sort((a,b)=>a.score-b.score||a.key.localeCompare(b.key));
+ stats.words=Math.min(words.length,maxWords);
+ stats.wordsDropped=Math.max(0,words.length-stats.words);
+
+ const seen=new Set();
+ const sentences=[];
+ for(const s of bookSentences(src)){
+  const key=sentenceKey(s);
+  if(!key||seen.has(key))continue;
+  const tokens=s.match(/[A-Za-z][A-Za-z'’-]*/g)||[];
+  if(tokens.length<2||tokens.length>30)continue;
+  seen.add(key);
+  const avg=tokens.reduce((sum,t)=>sum+wordDifficulty(t),0)/tokens.length;
+  sentences.push({text:s.trim(),key,words:tokens.length,score:Math.round((tokens.length+avg)*100)/100});
+ }
+ stats.sentencesFound=sentences.length;
+ sentences.sort((a,b)=>a.score-b.score||a.text.length-b.text.length);
+ stats.sentences=Math.min(sentences.length,maxSentences);
+ stats.sentencesSkipped=Math.max(0,sentences.length-stats.sentences);
+ return {words:words.slice(0,maxWords),sentences:sentences.slice(0,maxSentences),stats};
+}
+
+const ENTITIES={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'",'&nbsp;':' '};
+function decodeEntities(s){
+ return String(s).replace(/&[a-z]+;|&#\d+;|&#x[0-9a-f]+;/gi,e=>{
+  if(ENTITIES[e.toLowerCase()])return ENTITIES[e.toLowerCase()];
+  const dec=/^&#(\d+);$/.exec(e),hex=/^&#x([0-9a-f]+);$/i.exec(e);
+  const code=dec?Number(dec[1]):hex?parseInt(hex[1],16):NaN;
+  return Number.isFinite(code)&&code>0&&code<0x110000?String.fromCodePoint(code):'';
+ });
+}
+
+// Word .docx is a ZIP; the text lives in word/document.xml. The app's own ZIP reader is enough.
+export async function docxText(input){
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+ let entries;
+ try{entries=zipEntries(buffer);}catch{throw Error('ملف Word غير صالح.');}
+ const entry=entries.find(e=>e.name==='word/document.xml');
+ if(!entry)throw Error('هذا الملف ليس مستند Word صالحًا.');
+ const xml=await (await zipBlob(buffer,entry)).text();
+ const text=xml
+  .replace(/<w:tab\b[^>]*\/>/g,'\t')
+  .replace(/<w:(br|cr)\b[^>]*\/>/g,'\n')
+  .replace(/<\/w:p>/g,'\n')
+  .replace(/<[^>]+>/g,'');
+ return decodeEntities(text).replace(/\t/g,' ').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean).join('\n');
+}
+
+// A PDF font can map its own byte codes to letters through a /ToUnicode CMap. Real-world
+// PDFs (Word, LibreOffice, Chrome) nearly always do, so the codes must be translated or the
+// text comes out as gibberish. These helpers read that CMap.
+function utf16be(hex){
+ let out='';
+ for(let i=0;i+3<hex.length+1;i+=4){
+  const unit=parseInt(hex.slice(i,i+4).padEnd(4,'0'),16);
+  if(unit)out+=String.fromCharCode(unit);
+ }
+ return out;
+}
+function parseCMap(src){
+ const map=new Map();
+ let codeLen=0;
+ const put=(hex,value)=>{const key=hex.toLowerCase();if(!codeLen)codeLen=key.length;map.set(key,value);};
+ for(const block of src.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)){
+  for(const pair of block[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>/g))put(pair[1],utf16be(pair[2]));
+ }
+ for(const block of src.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)){
+  for(const row of block[1].matchAll(/<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(?:<([0-9a-fA-F]+)>|\[([^\]]*)\])/g)){
+   const width=row[1].length,lo=parseInt(row[1],16),hi=parseInt(row[2],16);
+   if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi<lo||hi-lo>65535)continue;
+   if(row[3]){
+    const base=parseInt(row[3],16);
+    for(let code=lo;code<=hi;code++)put((code).toString(16).padStart(width,'0'),utf16be((base+code-lo).toString(16).padStart(row[3].length,'0')));
+   }else if(row[4]){
+    const items=[...row[4].matchAll(/<([0-9a-fA-F]+)>/g)].map(x=>x[1]);
+    items.forEach((hex,i)=>{if(lo+i<=hi)put((lo+i).toString(16).padStart(width,'0'),utf16be(hex));});
+   }
+  }
+ }
+ return {map,codeLen:Math.max(1,Math.round((codeLen||2)/2))};   // bytes per code, not hex digits
+}
+function bytesOfString(token){
+ if(token[0]==='<')return [...token.slice(1,-1).replace(/[^0-9a-f]/gi,'').matchAll(/[0-9a-f]{2}/gi)].map(x=>parseInt(x[0],16));
+ const body=token.slice(1,-1),out=[];
+ for(let i=0;i<body.length;i++){
+  const c=body[i];
+  if(c!=='\\'){out.push(c.charCodeAt(0)&0xff);continue;}
+  const n=body[++i];
+  if(n===undefined)break;
+  if(n==='n'||n==='r')out.push(10);else if(n==='t')out.push(9);else if(n==='b'||n==='f')out.push(32);
+  else if(n==='('||n===')'||n==='\\')out.push(n.charCodeAt(0));
+  else if(n>='0'&&n<='7'){let oct=n;while(oct.length<3&&body[i+1]>='0'&&body[i+1]<='7')oct+=body[++i];out.push(parseInt(oct,8)&0xff);}
+  else if(n!=='\n')out.push(n.charCodeAt(0)&0xff);
+ }
+ return out;
+}
+function pdfString(token){return String.fromCharCode(...bytesOfString(token));}
+function decodeToken(token,cmap){
+ if(!cmap)return pdfString(token);
+ const bytes=bytesOfString(token),width=cmap.codeLen||1;
+ let out='';
+ for(let i=0;i+width<=bytes.length;i+=width){
+  const key=bytes.slice(i,i+width).map(b=>b.toString(16).padStart(2,'0')).join('');
+  out+=cmap.map.get(key)??'';
+ }
+ return out;
+}
+function pdfContentText(src,fonts,cmaps){
+ let out='',cmap=null;
+ const re=/(\/([^\s/<>\[\]()]+)\s+[\d.-]+\s+Tf)|(\[[^\]]*\]\s*TJ)|(\((?:\\[\s\S]|[^\\()])*\)\s*(?:Tj|'|"))|(<[0-9A-Fa-f\s]+>\s*Tj)|(\bTd\b|\bTD\b|\bT\*)|(\bET\b)/g;
+ let m;
+ while((m=re.exec(src))){
+  if(m[1]){const num=fonts.get(m[2]);cmap=num?cmaps.get(num)??null:null;}
+  else if(m[3]){for(const part of m[3].match(/\((?:\\[\s\S]|[^\\()])*\)|<[0-9A-Fa-f\s]+>/g)||[])out+=decodeToken(part,cmap);}
+  else if(m[4]){const str=m[4].match(/\((?:\\[\s\S]|[^\\()])*\)/);if(str)out+=decodeToken(str[0],cmap)+' ';}
+  else if(m[5]){out+=decodeToken(m[5].match(/<[^>]*>/)[0],cmap)+' ';}
+  else if(m[6])out+=' ';
+  else if(m[7])out+='\n';
+ }
+ return out;
+}
+async function inflate(bytes){
+ try{
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+ }catch{return null;}
+}
+
+// Text out of a text-based PDF: read the objects, translate each font's byte codes through its
+// /ToUnicode CMap, then walk the content streams for text operators. A scanned PDF has no text
+// operators, so it fails here with a plain explanation instead of pretending it worked.
+export async function pdfText(input){
+ const bytes=input instanceof Uint8Array?input:new Uint8Array(input);
+ if(bytes.byteLength>40*1024*1024)throw Error('ملف PDF أكبر من 40 ميجابايت. جرّب نسخة أصغر أو انسخ النص.');
+ const head=new TextDecoder('latin1').decode(bytes.subarray(0,1024));
+ if(!head.includes('%PDF'))throw Error('هذا الملف ليس PDF صالحًا.');
+ let latin='';
+ for(let i=0;i<bytes.length;i+=65536)latin+=String.fromCharCode.apply(null,bytes.subarray(i,i+65536));
+
+ const objects=[];
+ const objRe=/(\d+)\s+0\s+obj\b/g;
+ let m;
+ while((m=objRe.exec(latin))){
+  const dictStart=objRe.lastIndex;
+  const endObj=latin.indexOf('endobj',dictStart);
+  const stop=endObj<0?latin.length:endObj;
+  const streamAt=/stream\r?\n/.exec(latin.slice(dictStart,stop));
+  let data=null,dictEnd=stop;
+  if(streamAt){
+   const dataStart=dictStart+streamAt.index+streamAt[0].length;
+   dictEnd=dictStart+streamAt.index;
+   const dataEnd=latin.indexOf('endstream',dataStart);
+   if(dataEnd>0){let trimmed=dataEnd;while(trimmed>dataStart&&(bytes[trimmed-1]===10||bytes[trimmed-1]===13))trimmed--;data=bytes.subarray(dataStart,trimmed);}
+  }
+  objects.push({num:+m[1],dict:latin.slice(dictStart,dictEnd),data});
+ }
+ const byNum=new Map(objects.map(o=>[o.num,o]));
+ const decoded=new Map();
+ async function streamText(obj){
+  if(!obj||!obj.data)return null;
+  if(decoded.has(obj.num))return decoded.get(obj.num);
+  let text=null;
+  if(obj.data[0]===0x78){const out=await inflate(obj.data);if(out)text=new TextDecoder('latin1').decode(out);}
+  if(text===null)text=new TextDecoder('latin1').decode(obj.data);
+  decoded.set(obj.num,text);
+  return text;
+ }
+
+ const cmaps=new Map();
+ for(const obj of objects){
+  const ref=/\/ToUnicode\s+(\d+)\s+0\s+R/.exec(obj.dict);
+  if(!ref)continue;
+  const target=byNum.get(+ref[1]);
+  const cmapSource=await streamText(target);
+  if(!cmapSource)continue;
+  const parsed=parseCMap(cmapSource);
+  if(parsed.map.size)cmaps.set(obj.num,parsed);
+ }
+ // Font resource names ("/F1") -> font object. The /Font dictionary is often an indirect
+ // reference, so resolve one level before reading the name/object pairs.
+ const fontPairs=text=>[...text.matchAll(/\/([^\s/<>\[\]()]+)\s+(\d+)\s+0\s+R/g)].map(pair=>[pair[1],+pair[2]]);
+ const fonts=new Map();
+ for(const obj of objects){
+  for(const block of obj.dict.matchAll(/\/Font\s*<<([\s\S]*?)>>/g))for(const [name,num] of fontPairs(block[1]))fonts.set(name,num);
+  for(const ref of obj.dict.matchAll(/\/Font\s+(\d+)\s+0\s+R/g)){
+   const target=byNum.get(+ref[1]);
+   if(target)for(const [name,num] of fontPairs(target.dict))fonts.set(name,num);
+  }
+ }
+
+ let text='';
+ for(const obj of objects){
+  const content=await streamText(obj);
+  if(!content||!/(^|[^A-Za-z])BT\b/.test(content))continue;
+  if(content.includes('beginbfchar')||content.includes('beginbfrange'))continue;
+  text+=pdfContentText(content,fonts,cmaps)+'\n';
+ }
+ // A PDF often splits one printed line into several text objects ("Mr." / "Smith has a dog.").
+ // Re-join the ones that clearly continue the same line.
+ const cleaned=text
+  .replace(/[ \t]+/g,' ')
+  .replace(/ ?\n ?/g,'\n')
+  .replace(/\n{3,}/g,'\n\n')
+  .replace(/(\b(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr)\.)\s*\n/g,'$1 ')
+  .replace(/,\n/g,', ')
+  .trim();
+ const letters=(cleaned.match(/[A-Za-z]/g)||[]).length;
+ const junk=(cleaned.match(/[^\x20-\x7E\n\t]/g)||[]).length;
+ const tokens=cleaned.split(/\s+/).filter(Boolean);
+ const singles=tokens.filter(t=>t.length===1&&/[A-Za-z]/.test(t)).length;
+ if(letters<40||junk>cleaned.length*0.3){
+  throw Error('هذا الملف يبدو PDF مصوّرًا (سكانر) أو بخطوط لا يمكن قراءتها، ولا يحتوي نصًا صالحًا. انسخ النص والصقه، أو استخدم نسخة نصية من الملف.');
+ }
+ // Some producers write one glyph per text object, which loses the word boundaries. Refuse it
+ // rather than hand the parent a page of single letters.
+ if(tokens.length>20&&singles/tokens.length>0.5){
+  throw Error('نص هذا الملف مقسّم حرفًا حرفًا، ولا يمكن قراءته بشكل موثوق. استخدم نسخة Word أو TXT من الملف، أو انسخ النص والصقه.');
+ }
+ return cleaned;
+}

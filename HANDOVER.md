@@ -11,7 +11,13 @@ the family's own Worker, and only when a clip has to be generated. `DEPLOYMENT.m
 rollback steps, `BACKUP-RECOVERY.md` the backup and restore steps.
 
 ## Next release
-Nothing is queued. The candidate list is in [ROADMAP.md](ROADMAP.md): multiple child profiles, recorded
+**V1.1.0 (book import) is built and waiting for the owner's word.** It adds parent panel -> «من كتاب»:
+paste a book or open `.txt`/`.docx`/text-PDF, review the words and sentences, save them as a unit.
+78 tests pass and the flow was driven in a headless Chrome on a local preview (see
+[TEST-RESULTS.md](TEST-RESULTS.md)). It is **not published**: the live site is still V1.0.0. To ship it,
+follow [DEPLOYMENT.md](DEPLOYMENT.md) — commit on `main`, the service-worker cache is already bumped to
+`little-english-shell-v1.1.0`, then check the new tab in the parent panel on the live site.
+V1.1.0 also fixes the missing `addBulk()` that broke the bulk "add content" form in V1.0.0. The candidate list is in [ROADMAP.md](ROADMAP.md): multiple child profiles, recorded
 phonics audio, pronunciation scoring, sync between devices. Do not touch `app.js` or `main` from a
 reviewer branch; that rule is in [AGENTS.md](AGENTS.md).
 

@@ -1,7 +1,15 @@
 // Little English voice Worker — v2
 // Providers: Cloudflare Workers AI (default) and Google Gemini TTS (optional).
 // The family token (APP_TOKEN) and the Google key (GEMINI_API_KEY) live only as Worker secrets.
-const ALLOWED_ORIGIN = 'https://sayedkomy1-dev.github.io';
+// The app's own origins. The Pages project is a preview the family uses to try a release before
+// it goes to GitHub Pages; its branch aliases (*.little-english-preview.pages.dev) are allowed too.
+export const ALLOWED_ORIGINS = ['https://sayedkomy1-dev.github.io', 'https://little-english-preview.pages.dev'];
+export const ALLOWED_ORIGIN_SUFFIXES = ['.little-english-preview.pages.dev'];
+export function isAllowedOrigin(origin) {
+  if (typeof origin !== 'string' || !origin.startsWith('https://')) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  return ALLOWED_ORIGIN_SUFFIXES.some(suffix => origin.endsWith(suffix) && origin.length > 'https://'.length + suffix.length);
+}
 export const GEMINI_MODEL = 'gemini-3.8-flash-tts';
 const GEMINI_VOICES = new Set(['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Aoede','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Vindemiatrix','Sadachbia','Sadaltager','Sulafat']);
 
@@ -13,6 +21,11 @@ export const AI_MODELS = {
   'aura-1': { model: '@cf/deepgram/aura-1', neuronsPerKChar: 1363.64, dailyChars: 7300, label: 'Aura English' },
 };
 const AI_SPEAKER = /^[a-z][a-z0-9-]{2,24}$/;
+
+// Translation runs on the same free Workers AI allowance. m2m100 is a dedicated
+// English->Arabic translation model, so there is no prompt to drift and no invented content.
+export const TRANSLATE_MODEL = '@cf/meta/m2m100-1.2b';
+export const TRANSLATE_LIMITS = { items: 24, itemChars: 300, totalChars: 2400 };
 
 function equalSecret(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
@@ -71,22 +84,40 @@ function validateBody(b) {
   return { text, locale: b.locale, provider, model, speaker };
 }
 
+function validateTranslate(b) {
+  if (!b || !Array.isArray(b.texts) || !b.texts.length) throw Error('لا توجد نصوص للترجمة.');
+  if (b.texts.length > TRANSLATE_LIMITS.items) throw Error('عدد النصوص في الطلب أكبر من الحد المسموح.');
+  const texts = [];
+  let total = 0;
+  for (const value of b.texts) {
+    if (typeof value !== 'string') throw Error('نص غير صالح.');
+    const text = value.trim();
+    if (!text) throw Error('نص فارغ.');
+    if (text.length > TRANSLATE_LIMITS.itemChars) throw Error('نص أطول من الحد المسموح للترجمة.');
+    total += text.length;
+    texts.push(text);
+  }
+  if (total > TRANSLATE_LIMITS.totalChars) throw Error('الطلب أكبر من الحد المسموح للترجمة.');
+  return { texts };
+}
+
 export function createHandler({ fetcher = fetch, now = () => Date.now() } = {}) {
   const buckets = new Map();
   return {
     async fetch(request, env) {
       const origin = request.headers.get('Origin') || '';
+      const allowedOrigin = isAllowedOrigin(origin);
       const cors = {
-        'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
+        'Access-Control-Allow-Origin': allowedOrigin ? origin : ALLOWED_ORIGINS[0],
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Authorization, Content-Type',
         'Access-Control-Max-Age': '86400',
         Vary: 'Origin',
       };
-      if (origin !== ALLOWED_ORIGIN) return json({ error: 'origin_not_allowed' }, 403, cors);
+      if (!allowedOrigin) return json({ error: 'origin_not_allowed' }, 403, cors);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       const url = new URL(request.url);
-      if (!['/health', '/synthesize'].includes(url.pathname)) return json({ error: 'not_found' }, 404, cors);
+      if (!['/health', '/synthesize', '/translate'].includes(url.pathname)) return json({ error: 'not_found' }, 404, cors);
       const expected = env && env.APP_TOKEN;
       const authorization = request.headers.get('Authorization') || '';
       const supplied = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -102,6 +133,7 @@ export function createHandler({ fetcher = fetch, now = () => Date.now() } = {}) 
           providers: { 'workers-ai': ai, gemini },
           default: ai ? 'workers-ai' : gemini ? 'gemini' : null,
           models: Object.fromEntries(Object.entries(AI_MODELS).map(([k, v]) => [k, { label: v.label, dailyChars: v.dailyChars }])),
+          translate: ai ? TRANSLATE_MODEL : null,
           geminiModel: GEMINI_MODEL,
           error: ready ? undefined : 'no_provider_configured',
         }, ready ? 200 : 503, cors);
@@ -109,14 +141,32 @@ export function createHandler({ fetcher = fetch, now = () => Date.now() } = {}) 
       if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405, cors);
 
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown', time = now(), bucket = buckets.get(ip);
-      if (bucket && time - bucket.start < 60000 && bucket.count >= 25) return json({ error: 'rate_limited', message: 'انتظر دقيقة ثم حاول مرة أخرى.' }, 429, cors);
+      const ceiling = url.pathname === '/translate' ? 60 : 25;
+      if (bucket && time - bucket.start < 60000 && bucket.count >= ceiling) return json({ error: 'rate_limited', message: 'انتظر دقيقة ثم حاول مرة أخرى.' }, 429, cors);
       if (!bucket || time - bucket.start >= 60000) buckets.set(ip, { start: time, count: 1 }); else bucket.count++;
+
+      let parsed;
+      try {
+        const raw = await request.text();
+        if (raw.length > 20000) return json({ error: 'request_too_large' }, 413, cors);
+        parsed = JSON.parse(raw);
+      } catch (error) {
+        return json({ error: 'invalid_request', message: error.message }, 400, cors);
+      }
+
+      if (url.pathname === '/translate') {
+        let translateBody;
+        try {
+          translateBody = validateTranslate(parsed);
+        } catch (error) {
+          return json({ error: 'invalid_request', message: error.message }, 400, cors);
+        }
+        return translateWorkersAI(translateBody, env, cors);
+      }
 
       let body;
       try {
-        const raw = await request.text();
-        if (raw.length > 10000) return json({ error: 'request_too_large' }, 413, cors);
-        body = validateBody(JSON.parse(raw));
+        body = validateBody(parsed);
       } catch (error) {
         return json({ error: 'invalid_request', message: error.message }, 400, cors);
       }
@@ -160,6 +210,24 @@ export function createHandler({ fetcher = fetch, now = () => Date.now() } = {}) 
       status: 200,
       headers: { ...cors, 'Content-Type': type, 'Content-Length': String(audio.length), 'Cache-Control': 'no-store', 'X-Audio-Model': body.model, 'X-Audio-Provider': 'workers-ai' },
     });
+  }
+
+  async function translateWorkersAI(body, env, cors) {
+    if (!env || !env.AI) return json({ error: 'missing_ai_binding', message: 'مزوّد الذكاء الاصطناعي غير مفعّل على هذا الـWorker.' }, 503, cors);
+    const translations = [];
+    for (const text of body.texts) {
+      let result;
+      try {
+        result = await env.AI.run(TRANSLATE_MODEL, { text, source_lang: 'en', target_lang: 'ar' });
+      } catch (error) {
+        const message = String(error && error.message || error);
+        if (/neuron|quota|429|limit/i.test(message)) return json({ error: 'quota', message: 'انتهت الحصة المجانية اليومية للترجمة. المعاني الفارغة يمكن ترجمتها لاحقًا.' }, 429, cors);
+        return json({ error: 'workers_ai_error', message: 'تعذرت الترجمة الآن (' + message.slice(0, 120) + ').' }, 502, cors);
+      }
+      const value = result && (result.translated_text ?? result.response ?? result.text);
+      translations.push({ text, translation: typeof value === 'string' ? value.trim() : '' });
+    }
+    return json({ ok: true, model: TRANSLATE_MODEL, translations }, 200, cors);
   }
 
   async function synthesizeGemini(body, env, fetcher, cors) {

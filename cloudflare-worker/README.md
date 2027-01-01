@@ -5,7 +5,19 @@ Cloudflare Worker proxy for the app's voice. Two providers behind one family tok
   Runs on the Workers Free plan: 10,000 Neurons a day, no card, no billing. Returns `audio/mpeg`.
 - **Google Gemini 3.8 Flash TTS (optional)** — keeps the Google key server-side and returns WAV.
 
-The script needs an `ai` binding named `AI` for the Workers AI provider.
+The script needs an `ai` binding named `AI` for the Workers AI provider (speech and translation).
+`wrangler.toml` in this folder declares it as `[ai] binding = "AI"`, so `npx wrangler deploy` keeps it.
+
+## Routes (all behind the family token `APP_TOKEN`)
+Allowed origins: `https://sayedkomy1-dev.github.io` and the Pages preview `https://little-english-preview.pages.dev` (plus `*.little-english-preview.pages.dev`); everything else gets 403.
+- `GET /health` — which providers are wired, the Aura models and the translation model. No secrets.
+- `POST /synthesize` — `{text, locale, provider, model, speaker, voice}` -> `audio/mpeg` (Workers AI)
+  or `audio/wav` (Google).
+- `POST /translate` — `{texts: string[]}` (max 24 texts, 300 characters each, 2,400 total) ->
+  `{ok, model, translations: [{text, translation}]}` using Workers AI `@cf/meta/m2m100-1.2b`
+  (English -> Arabic). Errors: `quota` 429, `workers_ai_error` 502, `missing_ai_binding` 503.
+  Translation and speech share the same free 10,000 Neurons a day.
+- `OPTIONS` preflight, `403` for any other origin, `401` without the token.
 
 ## Cost and privacy
 - Cloudflare Workers Free starts free without a credit card; current Free limit: 100,000 Worker requests/day and 10 ms CPU per request. This is separate from Google's Gemini quota.
@@ -51,4 +63,4 @@ The Google API key is never entered into the website or committed to GitHub. The
 - The Worker accepts Gemini's 24 kHz mono 16-bit raw PCM output and complete WAV output, normalizing either to a browser-ready WAV file.
 - Browser audio cache: up to 500 clips, keyed by text, accent, voice, and Worker endpoint. Cached clips can play offline while retained by the browser.
 - Browser playback speed is adjusted after generation.
-- CORS allows only the Little English GitHub Pages origin. The Worker also requires the private family token.
+- CORS allows only the Little English origins (GitHub Pages and the family's Pages preview). The Worker also requires the private family token.

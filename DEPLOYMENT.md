@@ -27,7 +27,16 @@ The multipart part name must match `main_module`. Existing secrets survive a dep
 script also needs `POST .../subdomain {"enabled":true}` before workers.dev answers.
 
 After deploying, check `GET /health` with the family token: it should report
-`providers: {"workers-ai": true, ...}` and `default: "workers-ai"`. Then synthesize one word.
+`providers: {"workers-ai": true, ...}`, `default: "workers-ai"` and `translate: "@cf/meta/m2m100-1.2b"`.
+Then synthesize one word, and translate one:
+
+```
+POST /translate  {"texts":["cat","I have a little cat."]}
+-> {"ok":true,"model":"@cf/meta/m2m100-1.2b","translations":[{"text":"cat","translation":"قطة"}, …]}
+```
+
+V1.1.0's book importer needs this endpoint; the app's other features do not. If the Worker is not
+redeployed the app still works and the review screen says the translation needs the cloud voice set up.
 
 ## Free limits that matter
 - Workers AI Free: 10,000 Neurons a day for the whole account. The app budgets about 3,600 characters

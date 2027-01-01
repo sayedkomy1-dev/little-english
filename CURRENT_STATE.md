@@ -1,7 +1,8 @@
-# Current state — 31 December 2026
+# Current state — 1 January 2027
 
-- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`).
-- Version **V1.0.0**, code commit `6a77cc7`. 65 tests pass (`npm test`).
+- Live at https://sayedkomy1-dev.github.io/little-english/ (GitHub Pages, `main`) is still **V1.0.0**.
+- Version **V1.1.0** (book import + automatic meanings) is built, tested on a local preview and **not published yet** — the
+  owner has not given the word. 78 tests pass (`npm test`).
 - The V1.0 acceptance pass ran on the live site on 31 Dec 2026. What it proved and what it did not
   is in [TEST-RESULTS.md](TEST-RESULTS.md); the short version is below.
 
@@ -29,6 +30,17 @@ Still open: a real airplane-mode test on the child's own phone, and the Chrome t
 a deploy (wait it out or hard-refresh).
 
 ## Features
+
+- **Book import (V1.1, not published yet).** Parent panel -> «من كتاب»: paste a book's text or open
+  `.txt`, `.docx` or a text-based `.pdf`. The app splits it into sentences and words, drops
+  duplicates, orders both easiest-first, and shows every row for review (word, sentence, Arabic
+  meaning) before anything is saved. Saving writes ordinary items into a normal unit, so رحلة اليوم,
+  the error bank and exams use them with no change. Audio is the existing pipeline: generated on
+  first play, cached per clip. Scanned/image PDFs and PDFs written one glyph at a time are refused
+  with a plain Arabic message instead of importing garbage. Arabic meanings are filled automatically
+  from the family's Worker (`/translate`, Workers AI m2m100) in batches with a progress bar, stop and
+  resume; they stay editable and are only saved with the rest of the list. If the Worker is down or
+  the allowance is spent, the words stay and the meanings stay empty with the reason written out.
 
 - **Voice.** Cloudflare Workers AI (Deepgram Aura) on the Workers Free plan, no card. Default
   `aura-2-en` with the Athena teacher voice; `aura-1` is the larger daily share for big libraries.

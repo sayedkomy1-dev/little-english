@@ -1,3 +1,69 @@
+# Test results — V1.1.0 (1 January 2027)
+
+V1.1.0 is the book-import release. It is built and tested but **not published**: the live site still
+serves V1.0.0. Everything below ran on the working tree, on a local preview.
+
+## Automated (`npm test`)
+- **86 tests, 86 pass, 0 fail** (65 from V1.0.0, 13 new in `tests/book.test.js`, 5 worker tests for
+  `/translate`, 3 client tests for `translateTexts` and the translation cache).
+- New tests cover: sentence and word splitting, de-duplication, easiest-first ordering, the caps and
+  the counts that are reported back, the built-in dictionary filling known words only, a non-English
+  text being refused, abbreviations and decimals staying inside a sentence, capitalisation kept only
+  for real names, `wordDifficulty`/`syllables`, `.docx` text out of `word/document.xml` (paragraphs,
+  tabs, entities), a zip without `document.xml` being refused, and PDF text extraction from
+  compressed content streams, escapes, hex strings and a refused scanned page.
+
+## Real files, outside the unit tests
+Run through `core.js` directly:
+- `.docx` made by pandoc: read correctly (245 characters, same text).
+- `.pdf` printed by LibreOffice from that `.docx` (subset fonts with a `/ToUnicode` CMap): read
+  correctly.
+- `.pdf` printed by Chrome (`--print-to-pdf`): read correctly.
+- `.pdf` made by `wkhtmltopdf`, which writes one glyph per text object: refused with the Arabic
+  "text split letter by letter" message. This is the honest failure, not garbage.
+
+## Browser run (local preview, headless Chrome, 1024x900)
+Served the working tree on localhost and drove it with Chrome:
+1. Parent gate -> new tab «من كتاب» is present next to الدروس.
+2. Pasted a 7-line book: 32 distinct words and 9 sentences, easiest first (`a, I, do, in, is, my…`),
+   duplicates collapsed (the repeated "I have a little cat." appears once).
+3. Unticked one word and one sentence, edited one Arabic meaning, saved: toast «حُفظ 39 عنصرًا في
+   الدرس.», a new unit «My Little Cat» was created, and the words list shows all 31 words with the
+   edited meaning on the first card.
+4. Sentence list shows the 8 kept sentences in the app's normal sentence cards, each with audio.
+5. File inputs: `.txt`, `.docx` and LibreOffice `.pdf` all read into the text box; the glyph-split
+   PDF showed the Arabic refusal message and kept the previous text in the box.
+6. **The V1.0.0 `addBulk` bug is confirmed fixed in the same run**: pasting `Sun = شمس / Moon = قمر /
+   Sun = شمس` into the content tab added 1 item and reported 2 duplicates. Before this change the
+   same submit threw `ReferenceError: addBulk is not defined` and added nothing.
+7. No page errors and no console errors during the whole run.
+
+## Translation (added after Sayed's second message, same V1.1.0 batch)
+- Worker unit tests: the `/translate` endpoint shares the token and origin gate, returns one line per
+  input in order with the model named, rejects empty/oversized/non-string input before the model runs,
+  and answers 429 (quota), 502 (model error) and 503 (no AI binding) with Arabic messages. `/health`
+  names the translation model and still hides the secrets.
+- Client unit tests: the batch is posted to `<worker>/translate` with the family token; a quota answer
+  becomes a `budget` error, a dead network an `offline` error and a malformed body a `server` error;
+  the on-device cache is case- and space-insensitive.
+- Browser run with the Worker **mocked** (Playwright route interception, real network never touched):
+  analysing a 7-line book auto-started translation, filled all 18 rows (2 of them already had a
+  meaning from the built-in dictionary), 2 batches of 8, progress bar reached 100%, note read
+  «تُرجم 16 من 16 — تمت الترجمة، راجعها قبل الحفظ», and nothing was written to the app: the home unit
+  still had its own 6 words. A second run answered 429: the rows stayed, the already-cached meanings
+  stayed, the rest stayed empty, and the note gave the quota reason with a retry hint.
+
+## Not tested
+- The live site (nothing is published yet) and a real phone.
+- Playing a *newly imported* item's cloud voice end to end: it uses the unchanged `Speaker` path, and
+  the app fell back to the device voice in the headless browser because no Worker token is configured
+  there.
+- A large book (a few hundred KB of text): the analysis is linear and capped, but it was not timed on
+  a phone.
+- **The real translation endpoint.** `/translate` has never run on Cloudflare: deploying the Worker
+  needs the Cloudflare API token, which this environment does not hold. The client was proven against
+  a mocked endpoint only, so the first real call is the first real test (start with one word).
+
 # Test results — V1.0.0 (31 December 2026)
 
 ## Automated (`npm test`, V1.0.0)
@@ -154,6 +220,21 @@ Found and fixed while looking at the printed page (three rounds, each re-checked
 Measured on the live page after the fixes: sheet 794 CSS px (210 mm), padding 52.9 px per side (14 mm),
 content 688 px = sheet minus both margins, centred. Full-page screenshots of the exam (with its answer
 key), a close-up of question 7, the vocabulary notebook and the flashcards were sent to main.
+
+## Translation (added after Sayed's second message, same V1.1.0 batch)
+- Worker unit tests: the `/translate` endpoint shares the token and origin gate, returns one line per
+  input in order with the model named, rejects empty/oversized/non-string input before the model runs,
+  and answers 429 (quota), 502 (model error) and 503 (no AI binding) with Arabic messages. `/health`
+  names the translation model and still hides the secrets.
+- Client unit tests: the batch is posted to `<worker>/translate` with the family token; a quota answer
+  becomes a `budget` error, a dead network an `offline` error and a malformed body a `server` error;
+  the on-device cache is case- and space-insensitive.
+- Browser run with the Worker **mocked** (Playwright route interception, real network never touched):
+  analysing a 7-line book auto-started translation, filled all 18 rows (2 of them already had a
+  meaning from the built-in dictionary), 2 batches of 8, progress bar reached 100%, note read
+  «تُرجم 16 من 16 — تمت الترجمة، راجعها قبل الحفظ», and nothing was written to the app: the home unit
+  still had its own 6 words. A second run answered 429: the rows stayed, the already-cached meanings
+  stayed, the rest stayed empty, and the note gave the quota reason with a retry hint.
 
 ## Not tested here
 - A physical Android/iOS device. The design is unchanged and the previous device checks still apply,

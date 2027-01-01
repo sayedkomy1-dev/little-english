@@ -70,6 +70,25 @@ Workers AI Free allows 10,000 Neurons a day for the whole account. The app there
 device or a cleared browser starts from zero and could exceed the real allowance, in which case the
 Worker answers 429 and the app falls back to the device voice. The diagnostics page shows today's count.
 
+## 3f. Book import: what it can and cannot read (V1.1.0)
+- Reads pasted text, `.txt`/`.md`, Word `.docx`, and text-based PDFs whose fonts carry a
+  `/ToUnicode` map (Word, LibreOffice and Chrome print-to-PDF all do).
+- A scanned PDF (pictures of pages) has no text at all: the app says so plainly and asks for the text.
+- PDFs written one glyph per text object (`wkhtmltopdf` and some Qt tools) lose their word
+  boundaries; the app refuses them rather than importing single letters. Use Word or TXT instead.
+- PDFs whose fonts have no `/ToUnicode` map come out garbled; the quality check refuses most of them,
+  but a rare one can still reach the review list — the parent sees every row before saving.
+- The review list caps at 50/100/200/500 words and 20/40/60/120 sentences (easiest first), and says
+  how many were left out.
+- Meanings are filled for the ~36 words in the built-in dictionary, and the rest come from
+  `/translate` on the family Worker (Workers AI `@cf/meta/m2m100-1.2b`). m2m100 is a small model: it
+  is reliable for single words and short sentences and gets long or idiomatic sentences only roughly,
+  so the parent is asked to review. Texts longer than 280 characters are left empty on purpose.
+- Translation shares the same free Workers AI allowance as the voice. A large book can use it up; when
+  that happens the meanings stop filling and the app says so, and the device cache means the same word
+  is never paid for twice.
+- `/translate` is written and unit-tested but has not run on Cloudflare yet (see TEST-RESULTS.md).
+
 ## 4. Family token is not authentication
 `APP_TOKEN` gates the Worker for one family's use. CORS alone is not authentication and
 the token is not a multi-user auth system.

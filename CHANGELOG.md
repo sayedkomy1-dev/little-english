@@ -1,5 +1,41 @@
 # Changelog
 
+## V1.1.0 — 2027-01-01
+
+### Added
+- **Import a book or a text and turn it into lessons.** Parent panel -> «من كتاب»: paste the text or
+  open a `.txt`, Word `.docx` or text-based `.pdf`. The app splits it into sentences and words,
+  removes duplicates, orders both from easiest to hardest, and shows everything for review. Each row
+  can be edited (word, sentence, Arabic meaning) or unticked. Nothing is written until the parent
+  presses حفظ, and the saved items are ordinary items in a normal unit, so the daily journey, the
+  error bank and exams pick them up with no change to the data model.
+- `analyzeBook`, `bookSentences`, `bookWords`, `wordDifficulty`, `syllables`, `docxText` and `pdfText`
+  in `core.js`, with 13 new tests in `tests/book.test.js`.
+- A clear message, in Arabic, for a scanned or image-only PDF and for PDFs written one glyph at a
+  time: the app says it cannot read the file instead of importing nonsense.
+- **Automatic Arabic meanings.** The review screen asks the family's own Worker for a translation of
+  every row that has no meaning yet, in batches of eight, with a progress bar, an إيقاف button and a
+  resume, and it starts by itself after the analysis. Results land in the «المعنى العربي» box, stay
+  editable, and nothing is saved until the parent presses حفظ. Translations are cached on the device
+  so a word is only paid for once.
+- `POST /translate` on `little-english-voice` (Workers AI `@cf/meta/m2m100-1.2b`, English to Arabic)
+  behind the same family token and origin check as the voice endpoint, capped at 24 texts / 2,400
+  characters per request. The endpoint reports quota, missing binding and model failures instead of
+  returning empty text.
+- `translateTexts`, `cachedTranslation`, `rememberTranslations` and `clearTranslations` in
+  `providers.js`, with tests in `tests/providers.test.js` and `tests/gemini-worker.test.js`.
+
+### Fixed
+- The parent panel's bulk "add content" form and the `.txt`/`.csv` content import called
+  `addBulk()`, which did not exist in V1.0.0: submitting the form threw a `ReferenceError` and
+  nothing was added. It is implemented now, and it skips duplicates inside the unit instead of
+  silently replacing them.
+
+### Changed
+- Service-worker cache bumped to `little-english-shell-v1.1.0`.
+- The Worker's `/health` now reports the translation model.
+- The book importer keeps the pasted text when the parent switches tabs and comes back.
+
 ## V1.0.0 — 2026-12-31
 
 ### Added

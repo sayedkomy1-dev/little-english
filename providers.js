@@ -195,5 +195,69 @@ async function cloudAudioOnce(text, locale, c, key, signal) {
   return blob;
 }
 
+// ---------- translation (book import, V1.1) ----------
+// English -> Arabic through the same family Worker and the same free Workers AI allowance.
+// Translations are cached on the device so a word is only paid for once.
+const TRANSLATE_CACHE = 'little-english-translations-v1';
+const TRANSLATE_MAX = 4000;
+function translateStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TRANSLATE_CACHE) || '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  } catch { return {}; }
+}
+export function cachedTranslation(text) {
+  const key = String(text || '').trim().toLowerCase();
+  return key ? (translateStore()[key] || '') : '';
+}
+export function rememberTranslations(pairs) {
+  try {
+    const store = translateStore();
+    for (const [text, value] of pairs || []) {
+      const key = String(text || '').trim().toLowerCase();
+      const translation = String(value || '').trim();
+      if (key && translation) store[key] = translation;
+    }
+    const keys = Object.keys(store);
+    if (keys.length > TRANSLATE_MAX) for (const key of keys.slice(0, keys.length - TRANSLATE_MAX)) delete store[key];
+    localStorage.setItem(TRANSLATE_CACHE, JSON.stringify(store));
+  } catch {}
+}
+export function clearTranslations() {
+  try { localStorage.removeItem(TRANSLATE_CACHE); return true; } catch { return false; }
+}
+
+export async function translateTexts(texts, config = cloudConfig(), { signal } = {}) {
+  const list = (texts || []).map(t => String(t || '').trim()).filter(Boolean);
+  if (!list.length) return [];
+  const c = validateCloudConfig({ ...config, enabled: true });
+  let response;
+  try {
+    response = await fetch(c.endpoint + '/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.token },
+      credentials: 'omit', cache: 'no-store', redirect: 'error',
+      body: JSON.stringify({ texts: list }), signal,
+    });
+  } catch (error) {
+    if (error && error.name === 'AbortError') throw error;
+    const offline = Error('تعذر الوصول إلى الـWorker. تحقق من الاتصال ثم أعد المحاولة.');
+    offline.code = 'offline';
+    throw offline;
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = Error(data.message || data.error || ('تعذرت الترجمة (HTTP ' + response.status + ').'));
+    error.code = data.error === 'quota' || response.status === 429 ? 'budget' : 'server';
+    throw error;
+  }
+  if (!Array.isArray(data.translations)) {
+    const error = Error('الخادم لم يُرجع ترجمة صالحة.');
+    error.code = 'server';
+    throw error;
+  }
+  return data.translations.map(item => String(item && item.translation || '').trim());
+}
+
 export async function cloudCacheCount() { try { const c = await caches.open(CACHE_NAME); return (await c.keys()).length; } catch { return 0; } }
 export async function clearCloudCache() { try { await caches.delete(CACHE_NAME); return true; } catch { return false; } }

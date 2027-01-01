@@ -67,3 +67,38 @@ test('daily budget counts characters, stops at the model limit and resets', () =
   assert.equal(ttsBudget(big).limit, aiModels['aura-1'].dailyChars);
   assert.equal(ttsBudgetReset().used, 0);
 });
+
+// ---------- translation client (V1.1) ----------
+import { translateTexts, cachedTranslation, rememberTranslations, clearTranslations } from '../providers.js';
+
+test('translate client posts the batch to the family worker and returns the lines', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, options) => {
+    seen.push({ url, options });
+    return new Response(JSON.stringify({ ok: true, translations: [{ text: 'cat', translation: 'قطة' }, { text: 'dog', translation: 'كلب' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const out = await translateTexts(['cat', 'dog'], base);
+  assert.deepEqual(out, ['قطة', 'كلب']);
+  assert.equal(seen[0].url, 'https://little-english.user.workers.dev/translate');
+  assert.equal(seen[0].options.headers.Authorization, 'Bearer ' + 'a'.repeat(64));
+  assert.deepEqual(JSON.parse(seen[0].options.body), { texts: ['cat', 'dog'] });
+});
+
+test('translate client turns a quota stop and a network drop into clear Arabic errors', async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'quota', message: 'انتهت الحصة المجانية اليومية للترجمة.' }), { status: 429 });
+  await assert.rejects(() => translateTexts(['cat'], base), error => error.code === 'budget' && /الحصة/.test(error.message));
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(() => translateTexts(['cat'], base), error => error.code === 'offline' && /الـWorker/.test(error.message));
+  globalThis.fetch = async () => new Response(JSON.stringify({ ok: true }), { status: 200 });
+  await assert.rejects(() => translateTexts(['cat'], base), error => error.code === 'server');
+});
+
+test('translations are cached on the device, case and space insensitive', () => {
+  clearTranslations();
+  assert.equal(cachedTranslation('Cat'), '');
+  rememberTranslations([['Cat', 'قطة'], ['', 'x'], ['dog', '']]);
+  assert.equal(cachedTranslation(' cat '), 'قطة');
+  assert.equal(cachedTranslation('dog'), '');
+  clearTranslations();
+  assert.equal(cachedTranslation('cat'), '');
+});

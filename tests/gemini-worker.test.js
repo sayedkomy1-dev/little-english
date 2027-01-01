@@ -103,3 +103,82 @@ test('maps Google free-quota response to a clear 429', async () => {
   assert.equal(r.status, 429);
   assert.match((await r.json()).message, /الاستخدام المجاني/);
 });
+
+// ---------- translation endpoint (V1.1) ----------
+import { TRANSLATE_MODEL } from '../cloudflare-worker/index.js';
+function translateEnv(run) { return { APP_TOKEN: TOKEN, AI: { run } }; }
+
+test('translate: same token and origin gate as the voice endpoint', async () => {
+  const h = createHandler();
+  const noToken = await h.fetch(new Request('https://worker.test/translate', { method: 'POST', body: JSON.stringify({ texts: ['cat'] }), headers: { Origin: ORIGIN, 'Content-Type': 'application/json' } }), translateEnv(async () => ({ translated_text: 'قطة' })));
+  assert.equal(noToken.status, 401);
+  const badOrigin = await h.fetch(new Request('https://worker.test/translate', { method: 'POST', body: JSON.stringify({ texts: ['cat'] }), headers: { Origin: 'https://evil.test', Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' } }), translateEnv(async () => ({ translated_text: 'قطة' })));
+  assert.equal(badOrigin.status, 403);
+});
+
+test('translate: returns one Arabic line per input, in order, with the model named', async () => {
+  const calls = [];
+  const h = createHandler();
+  const response = await h.fetch(request('/translate', 'POST', { texts: ['cat', 'I have a little cat.'] }), translateEnv(async (model, input) => {
+    calls.push({ model, input });
+    return { translated_text: input.text === 'cat' ? 'قطة' : 'عندي قطة صغيرة.' };
+  }));
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.model, TRANSLATE_MODEL);
+  assert.deepEqual(data.translations, [
+    { text: 'cat', translation: 'قطة' },
+    { text: 'I have a little cat.', translation: 'عندي قطة صغيرة.' },
+  ]);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].model, '@cf/meta/m2m100-1.2b');
+  assert.deepEqual(calls[0].input, { text: 'cat', source_lang: 'en', target_lang: 'ar' });
+});
+
+test('translate: rejects empty, oversized and non-string input before the model runs', async () => {
+  let calls = 0;
+  const h = createHandler();
+  const env = translateEnv(async () => { calls++; return { translated_text: 'x' }; });
+  for (const body of [{}, { texts: [] }, { texts: [42] }, { texts: ['   '] }, { texts: ['a'.repeat(301)] }, { texts: Array.from({ length: 25 }, () => 'cat') }]) {
+    const response = await h.fetch(request('/translate', 'POST', body), env);
+    assert.equal(response.status, 400, JSON.stringify(body).slice(0, 40));
+  }
+  assert.equal(calls, 0);
+});
+
+test('translate: an exhausted allowance or a broken model is reported, never faked', async () => {
+  const quota = createHandler();
+  const quotaResponse = await quota.fetch(request('/translate', 'POST', { texts: ['cat'] }), translateEnv(async () => { throw Error('429 rate limit: neuron quota exceeded'); }));
+  assert.equal(quotaResponse.status, 429);
+  assert.equal((await quotaResponse.json()).error, 'quota');
+
+  const broken = createHandler();
+  const brokenResponse = await broken.fetch(request('/translate', 'POST', { texts: ['cat'] }), translateEnv(async () => { throw Error('model unavailable'); }));
+  assert.equal(brokenResponse.status, 502);
+
+  const noBinding = createHandler();
+  const noBindingResponse = await noBinding.fetch(request('/translate', 'POST', { texts: ['cat'] }), { APP_TOKEN: TOKEN });
+  assert.equal(noBindingResponse.status, 503);
+});
+
+test('health names the translation model and still hides the secrets', async () => {
+  const h = createHandler();
+  const data = await (await h.fetch(request('/health'), { APP_TOKEN: TOKEN, AI: {} })).json();
+  assert.equal(data.translate, TRANSLATE_MODEL);
+  assert.equal(JSON.stringify(data).includes('a'.repeat(64)), false);
+});
+
+test('the preview Pages origin is allowed, look-alikes and plain http are not', async () => {
+  const { isAllowedOrigin } = await import('../cloudflare-worker/index.js');
+  assert.equal(isAllowedOrigin('https://sayedkomy1-dev.github.io'), true);
+  assert.equal(isAllowedOrigin('https://little-english-preview.pages.dev'), true);
+  assert.equal(isAllowedOrigin('https://1a2b3c4d.little-english-preview.pages.dev'), true);
+  assert.equal(isAllowedOrigin('https://evil.test'), false);
+  assert.equal(isAllowedOrigin('https://little-english-preview.pages.dev.evil.test'), false);
+  assert.equal(isAllowedOrigin('http://little-english-preview.pages.dev'), false);
+  assert.equal(isAllowedOrigin(''), false);
+  const h = createHandler();
+  const ok = await h.fetch(new Request('https://worker.test/health', { headers: { Origin: 'https://little-english-preview.pages.dev', Authorization: 'Bearer ' + TOKEN } }), { APP_TOKEN: TOKEN, AI: {} });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://little-english-preview.pages.dev');
+});
